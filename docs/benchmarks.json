@@ -1,13 +1,13 @@
 {
-  "text_ingest_ms": 6.65,
-  "pdf_ingest_ms": 6.29,
-  "graph_avg_ms": 2.51,
+  "text_ingest_ms": 7.02,
+  "pdf_ingest_ms": 4.98,
+  "graph_avg_ms": 2.37,
   "graph_nodes": 6,
   "graph_edges": 6,
-  "export_avg_ms": 1.08,
+  "export_avg_ms": 1.06,
   "export_size_bytes": 18563,
-  "memory_rss_mb": 131.42,
+  "memory_rss_mb": 131.22,
   "db_size_kb": 92.0,
   "papers_count": 6,
-  "cold_startup_ms": 1135.4
+  "cold_startup_ms": 1010.8
 }

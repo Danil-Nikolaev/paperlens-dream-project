@@ -526,13 +526,13 @@ def build_html(bench: dict) -> str:
   <p>Скриншоты и замеры сняты с живого локального сервера (<code>uvicorn app.main:app</code>, Apple M1, 8 GB RAM, Python 3.12.8, офлайн-режим).</p>
 
   <div class="shot-card">
-    <img src="{assets}/01_library.png" alt="Библиотека PaperLens">
-    <div class="shot-cap"><strong>Экран 1. Библиотека и структурированная карточка:</strong> поиск, фильтр по тегам, выбор статей чекбоксами, карточка FlashAttention, ключевые цитаты и блок «Похожие статьи» (сходство с Attention Is All You Need равно 0.26).</div>
+    <img src="{assets}/00_home.png" alt="Главный экран PaperLens">
+    <div class="shot-cap"><strong>Экран 1. Главная страница и загрузка:</strong> понятный сценарий в 3 шага, перетаскивание PDF, вставка текста/arXiv, демо-кнопка «Попробовать на примере QLoRA» и список готовых статей справа.</div>
   </div>
 
   <div class="shot-card">
-    <img src="{assets}/02_matrix.png" alt="Сравнительная матрица PaperLens">
-    <div class="shot-cap"><strong>Экран 2. Сравнительная матрица источников:</strong> сопоставление статей по году, задаче, архитектуре, датасетам, метрикам и ограничениям с фильтрацией по тегам и сортировкой.</div>
+    <img src="{assets}/01_library.png" alt="Библиотека PaperLens">
+    <div class="shot-cap"><strong>Экран 2. Библиотека и разбор статьи:</strong> поиск, топ-5 тем, карточка FlashAttention с блоками «Зачем / Как / Плюсы / Минусы» и похожими статьями в процентах (26% сходства с Attention Is All You Need).</div>
   </div>
 
   <h3>Реальные замеры производительности (Apple M1, 8 GB RAM, офлайн-режим)</h3>
@@ -557,8 +557,8 @@ def build_html(bench: dict) -> str:
   <div class="page-break"></div>
 
   <div class="shot-card shot-compact">
-    <img src="{assets}/03_graph.png" alt="Граф связей PaperLens">
-    <div class="shot-cap"><strong>Экран 3. Интерактивный граф связей:</strong> ребра по косинусному сходству TF-IDF и общим тегам, настраиваемый порог (0.06), перетаскивание узлов мышкой и инспектор ближайших работ справа.</div>
+    <img src="{assets}/03_graph.png" alt="Карта связей PaperLens">
+    <div class="shot-cap"><strong>Экран 3. Интерактивная карта связей:</strong> ребра с процентом косинусного сходства TF-IDF и общими темами, ползунок порога (6%), перетаскивание точек мышкой и инспектор ближайших работ справа.</div>
   </div>
 
   <h2>7. Как использовался ИИ при разработке и какие баги поймали</h2>

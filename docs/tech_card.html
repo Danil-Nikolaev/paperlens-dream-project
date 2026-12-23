@@ -291,15 +291,15 @@
 
   <div class="kpi-strip">
     <div class="kpi">
-      <div class="kpi-val">6.3 мс</div>
+      <div class="kpi-val">5.0 мс</div>
       <div class="kpi-lbl">Парсинг PDF + авторазбор</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val">131.4 МБ</div>
+      <div class="kpi-val">131.2 МБ</div>
       <div class="kpi-lbl">Память RSS на Apple M1</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val">2.5 мс</div>
+      <div class="kpi-val">2.4 мс</div>
       <div class="kpi-lbl">Построение TF-IDF графа</div>
     </div>
     <div class="kpi">
@@ -510,13 +510,13 @@
   <p>Скриншоты и замеры сняты с живого локального сервера (<code>uvicorn app.main:app</code>, Apple M1, 8 GB RAM, Python 3.12.8, офлайн-режим).</p>
 
   <div class="shot-card">
-    <img src="assets/01_library.png" alt="Библиотека PaperLens">
-    <div class="shot-cap"><strong>Экран 1. Библиотека и структурированная карточка:</strong> поиск, фильтр по тегам, выбор статей чекбоксами, карточка FlashAttention, ключевые цитаты и блок «Похожие статьи» (сходство с Attention Is All You Need равно 0.26).</div>
+    <img src="assets/00_home.png" alt="Главный экран PaperLens">
+    <div class="shot-cap"><strong>Экран 1. Главная страница и загрузка:</strong> понятный сценарий в 3 шага, перетаскивание PDF, вставка текста/arXiv, демо-кнопка «Попробовать на примере QLoRA» и список готовых статей справа.</div>
   </div>
 
   <div class="shot-card">
-    <img src="assets/02_matrix.png" alt="Сравнительная матрица PaperLens">
-    <div class="shot-cap"><strong>Экран 2. Сравнительная матрица источников:</strong> сопоставление статей по году, задаче, архитектуре, датасетам, метрикам и ограничениям с фильтрацией по тегам и сортировкой.</div>
+    <img src="assets/01_library.png" alt="Библиотека PaperLens">
+    <div class="shot-cap"><strong>Экран 2. Библиотека и разбор статьи:</strong> поиск, топ-5 тем, карточка FlashAttention с блоками «Зачем / Как / Плюсы / Минусы» и похожими статьями в процентах (26% сходства с Attention Is All You Need).</div>
   </div>
 
   <h3>Реальные замеры производительности (Apple M1, 8 GB RAM, офлайн-режим)</h3>
@@ -525,10 +525,10 @@
       <tr><th>Сценарий</th><th>Замер</th><th>Комментарий</th></tr>
     </thead>
     <tbody>
-      <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>1135 мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
-      <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>131.4 МБ / 92.0 КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
-      <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>6.65 / 6.29 мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
-      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>2.51 / 1.08 мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.1 КБ (6 статей)</td></tr>
+      <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>1011 мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
+      <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>131.2 МБ / 92.0 КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
+      <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>7.02 / 4.98 мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
+      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>2.37 / 1.06 мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.1 КБ (6 статей)</td></tr>
     </tbody>
   </table>
 
@@ -541,8 +541,8 @@
   <div class="page-break"></div>
 
   <div class="shot-card shot-compact">
-    <img src="assets/03_graph.png" alt="Граф связей PaperLens">
-    <div class="shot-cap"><strong>Экран 3. Интерактивный граф связей:</strong> ребра по косинусному сходству TF-IDF и общим тегам, настраиваемый порог (0.06), перетаскивание узлов мышкой и инспектор ближайших работ справа.</div>
+    <img src="assets/03_graph.png" alt="Карта связей PaperLens">
+    <div class="shot-cap"><strong>Экран 3. Интерактивная карта связей:</strong> ребра с процентом косинусного сходства TF-IDF и общими темами, ползунок порога (6%), перетаскивание точек мышкой и инспектор ближайших работ справа.</div>
   </div>
 
   <h2>7. Как использовался ИИ при разработке и какие баги поймали</h2>
