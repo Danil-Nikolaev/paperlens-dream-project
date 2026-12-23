@@ -8,8 +8,8 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- LEFT RAIL: quiet neutral surface for navigation & paper list -->
-    <aside class="rail" aria-label="Навигация и библиотека">
+    <!-- SLIM LEFT NAVIGATION RAIL -->
+    <aside class="rail" aria-label="Навигация">
       <div class="rail-top">
         <div class="brand">
           <svg class="brand-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -56,16 +56,7 @@
         </button>
       </nav>
 
-      <div class="rail-divider"></div>
-
-      <div class="rail-search">
-        <input id="searchInput" type="search" placeholder="Поиск статьи..." aria-label="Поиск статьи">
-        <select id="tagFilterSelect" aria-label="Фильтр по теме">
-          <option value="">Все темы</option>
-        </select>
-      </div>
-
-      <div id="paperList" class="rail-list" role="listbox" aria-label="Список статей"></div>
+      <div class="rail-spacer"></div>
 
       <div class="rail-footer">
         <button type="button" id="openExportBtn" class="btn-export">
@@ -79,18 +70,34 @@
       </div>
     </aside>
 
-    <!-- MAIN CANVAS: pure white focused workspace -->
+    <!-- MAIN CANVAS -->
     <main class="canvas">
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-      <!-- VIEW 1: PAPER READER (clean editorial document) -->
+      <!-- VIEW 1A: ARTICLES CATALOG (list + search + topics right on the main canvas) -->
       <section id="view-library" class="view active">
-        <article id="paperDetail" class="doc-container">
-          <div class="empty-state">Выберите статью в списке слева или нажмите «Добавить статью».</div>
-        </article>
+        <div class="doc-container">
+          <header class="view-header">
+            <div>
+              <h1>Статьи</h1>
+              <p class="view-sub">Нажмите на статью, чтобы открыть полный разбор. Галочками отметьте работы для экспорта в обзор литературы.</p>
+            </div>
+            <div class="view-controls">
+              <input id="searchInput" type="search" placeholder="Поиск по названию, методу или датасету..." aria-label="Поиск статьи">
+            </div>
+          </header>
+
+          <div id="topicBar" class="topic-bar" aria-label="Популярные темы"></div>
+          <div id="paperCatalog" class="catalog-list"></div>
+        </div>
       </section>
 
-      <!-- VIEW 2: COMPARISON TABLE (clean full-width data table) -->
+      <!-- VIEW 1B: SINGLE PAPER READER (with back button to catalog) -->
+      <section id="view-paper" class="view">
+        <article id="paperDetail" class="doc-container"></article>
+      </section>
+
+      <!-- VIEW 2: COMPARISON TABLE -->
       <section id="view-matrix" class="view">
         <div class="wide-container">
           <header class="view-header">

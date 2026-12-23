@@ -33,9 +33,9 @@ function shortPaperName(title) {
   const clean = String(title || "").trim();
   if (clean.includes(":")) {
     const prefix = clean.split(":", 1)[0].trim();
-    if (prefix.length >= 3 && prefix.length <= 32) return prefix;
+    if (prefix.length >= 3 && prefix.length <= 36) return prefix;
   }
-  return clean.length > 34 ? clean.slice(0, 32).trimEnd() + "..." : clean;
+  return clean.length > 42 ? clean.slice(0, 40).trimEnd() + "..." : clean;
 }
 
 function pct(score) {
@@ -101,12 +101,14 @@ function updateSelectionBadges() {
 
 function setView(viewName, syncUrl = true) {
   const normalized = viewName === "home" ? "library" : viewName;
-  const allowed = ["library", "matrix", "graph", "add"];
+  const allowed = ["library", "paper", "matrix", "graph", "add"];
   const target = allowed.includes(normalized) ? normalized : "library";
   state.view = target;
 
+  // Highlight "Статьи" in the rail both on catalog and while reading a paper.
+  const navHighlight = target === "paper" ? "library" : target;
   for (const btn of document.querySelectorAll(".rail-tab")) {
-    btn.classList.toggle("active", btn.dataset.view === target);
+    btn.classList.toggle("active", btn.dataset.view === navHighlight);
   }
   for (const sec of document.querySelectorAll(".view")) {
     sec.classList.toggle("active", sec.id === `view-${target}`);
@@ -114,6 +116,11 @@ function setView(viewName, syncUrl = true) {
   if (syncUrl) {
     const url = new URL(window.location.href);
     url.searchParams.set("view", target);
+    if (target === "paper" && state.activePaperId) {
+      url.searchParams.set("paper", String(state.activePaperId));
+    } else {
+      url.searchParams.delete("paper");
+    }
     window.history.replaceState({}, "", url.toString());
   }
   if (target === "matrix") renderMatrix();
@@ -146,17 +153,48 @@ async function loadTags() {
   const data = await apiJson("/api/tags");
   state.tags = data.tags || [];
   renderTagSelects();
+  renderTopicBar();
 }
 
 function renderTagSelects() {
-  for (const id of ["tagFilterSelect", "matrixTagSelect"]) {
-    const sel = document.getElementById(id);
-    const prev = sel.value;
-    sel.innerHTML = '<option value="">Все темы</option>';
-    for (const item of state.tags) {
-      sel.appendChild(el("option", { value: item.tag, text: `${item.tag} (${item.count})` }));
-    }
-    sel.value = prev;
+  const sel = document.getElementById("matrixTagSelect");
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Все темы</option>';
+  for (const item of state.tags) {
+    sel.appendChild(el("option", { value: item.tag, text: `${item.tag} (${item.count})` }));
+  }
+  sel.value = prev;
+}
+
+function renderTopicBar() {
+  const bar = document.getElementById("topicBar");
+  bar.innerHTML = "";
+  bar.appendChild(
+    el("button", {
+      type: "button",
+      class: `topic-pill ${state.activeTag === "" ? "active" : ""}`,
+      text: "Все темы",
+      onClick: () => {
+        state.activeTag = "";
+        renderTopicBar();
+        loadPapers();
+      },
+    })
+  );
+  for (const item of state.tags.slice(0, 7)) {
+    bar.appendChild(
+      el("button", {
+        type: "button",
+        class: `topic-pill ${state.activeTag === item.tag ? "active" : ""}`,
+        text: `${item.tag} (${item.count})`,
+        onClick: () => {
+          state.activeTag = state.activeTag === item.tag ? "" : item.tag;
+          renderTopicBar();
+          loadPapers();
+        },
+      })
+    );
   }
 }
 
@@ -168,31 +206,21 @@ async function loadPapers() {
   const data = await apiJson(`/api/papers${qs}`);
   state.papers = data.papers || [];
   document.getElementById("navPaperCount").textContent = String(state.papers.length);
-  renderPaperList();
-
-  if (state.papers.length === 0) {
-    state.activePaperId = null;
-    state.activePaperDetail = null;
-    renderPaperDetail();
-  } else {
-    const stillPresent = state.papers.some((p) => p.id === state.activePaperId);
-    const nextId = stillPresent ? state.activePaperId : state.papers[0].id;
-    await selectPaper(nextId);
-  }
+  renderCatalog();
 }
 
-function renderPaperList() {
-  const list = document.getElementById("paperList");
+function renderCatalog() {
+  const list = document.getElementById("paperCatalog");
   list.innerHTML = "";
   if (state.papers.length === 0) {
-    list.appendChild(el("div", { class: "empty-state", text: "Статей по фильтру нет." }));
+    list.appendChild(el("div", { class: "empty-state", text: "По этому фильтру статей не найдено." }));
     return;
   }
 
   for (const paper of state.papers) {
     const checkbox = el("input", {
       type: "checkbox",
-      title: "Включить в выборку экспорта",
+      title: "Выбрать для экспорта",
       onClick: (ev) => {
         ev.stopPropagation();
         if (ev.target.checked) state.selectedIds.add(paper.id);
@@ -202,37 +230,42 @@ function renderPaperList() {
     });
     checkbox.checked = state.selectedIds.has(paper.id);
 
-    const item = el(
+    const row = el(
       "div",
       {
-        class: `rail-item ${paper.id === state.activePaperId ? "active" : ""}`,
-        role: "option",
-        "aria-selected": paper.id === state.activePaperId ? "true" : "false",
-        onClick: async () => {
-          setView("library");
-          await selectPaper(paper.id);
-        },
+        class: "catalog-row",
+        onClick: () => openPaper(paper.id),
       },
       [
         checkbox,
-        el("div", { class: "rail-item-body" }, [
-          el("div", { class: "rail-item-title", text: shortPaperName(paper.title), title: paper.title }),
-          el("div", { class: "rail-item-meta", text: `${paper.year || "n/a"}, ${paper.venue || paper.source_type}` }),
+        el("div", {}, [
+          el("div", { class: "catalog-title", text: paper.title }),
+          el("p", { class: "catalog-summary", text: paper.objective || paper.method || "" }),
+          el(
+            "div",
+            { class: "catalog-tags" },
+            (paper.tags || []).slice(0, 5).map((t) => el("span", { class: "tag-inline", text: t }))
+          ),
+        ]),
+        el("div", { class: "catalog-meta" }, [
+          el("div", { class: "catalog-year", text: String(paper.year || "n/a") }),
+          el("div", { text: paper.venue || paper.source_type }),
         ]),
       ]
     );
-    list.appendChild(item);
+    list.appendChild(row);
   }
 }
 
-async function selectPaper(paperId) {
+async function openPaper(paperId) {
   state.activePaperId = paperId;
-  renderPaperList();
   try {
     const data = await apiJson(`/api/papers/${paperId}`);
     state.activePaperDetail = data.paper;
     state.activeSimilar = data.similar || [];
     renderPaperDetail();
+    setView("paper");
+    window.scrollTo({ top: 0 });
   } catch (err) {
     showToast(err.message, true);
   }
@@ -242,14 +275,61 @@ function renderPaperDetail() {
   const panel = document.getElementById("paperDetail");
   panel.innerHTML = "";
   const p = state.activePaperDetail;
-  if (!p) {
-    panel.appendChild(el("div", { class: "empty-state", text: "Выберите статью слева или добавьте новую." }));
-    return;
+  if (!p) return;
+
+  const idx = state.papers.findIndex((item) => item.id === p.id);
+  const prevPaper = idx > 0 ? state.papers[idx - 1] : null;
+  const nextPaper = idx >= 0 && idx < state.papers.length - 1 ? state.papers[idx + 1] : null;
+
+  const inExportCheck = el("input", {
+    type: "checkbox",
+    onChange: (ev) => {
+      if (ev.target.checked) state.selectedIds.add(p.id);
+      else state.selectedIds.delete(p.id);
+      updateSelectionBadges();
+      renderCatalog();
+    },
+  });
+  inExportCheck.checked = state.selectedIds.has(p.id);
+
+  const pagerNodes = [];
+  if (idx >= 0) {
+    pagerNodes.push(
+      el("span", { class: "doc-pager" }, [
+        el("button", {
+          type: "button",
+          class: "btn-ghost",
+          text: "<",
+          title: "Предыдущая статья",
+          disabled: prevPaper ? null : "disabled",
+          onClick: () => prevPaper && openPaper(prevPaper.id),
+        }),
+        el("span", { text: `${idx + 1} / ${state.papers.length}` }),
+        el("button", {
+          type: "button",
+          class: "btn-ghost",
+          text: ">",
+          title: "Следующая статья",
+          disabled: nextPaper ? null : "disabled",
+          onClick: () => nextPaper && openPaper(nextPaper.id),
+        }),
+      ])
+    );
   }
 
   const topbar = el("div", { class: "doc-topbar" }, [
-    el("span", { text: `${p.year || "Год не указан"}, ${p.venue || "Preprint"}` }),
+    el("button", {
+      type: "button",
+      class: "btn-back",
+      text: "← Все статьи",
+      onClick: () => setView("library"),
+    }),
     el("div", { class: "doc-topbar-actions" }, [
+      ...pagerNodes,
+      el("label", { class: "inline-check", style: "margin-right: 6px;" }, [
+        inExportCheck,
+        el("span", { text: "В обзор" }),
+      ]),
       el("button", {
         type: "button",
         class: "btn-ghost",
@@ -265,7 +345,9 @@ function renderPaperDetail() {
     ]),
   ]);
 
-  const linkItems = [];
+  const linkItems = [
+    el("span", { style: "color: var(--ink-secondary);", text: `${p.year || "Год не указан"}, ${p.venue || "Preprint"}` }),
+  ];
   if (p.url && /^https?:\/\//i.test(p.url)) {
     linkItems.push(
       el("a", {
@@ -352,7 +434,7 @@ function renderPaperDetail() {
               {
                 type: "button",
                 class: "doc-similar-row",
-                onClick: () => selectPaper(sim.id),
+                onClick: () => openPaper(sim.id),
               },
               [
                 el("span", {}, [
@@ -407,10 +489,13 @@ async function deletePaper(paperId) {
   try {
     await apiJson(`/api/papers/${paperId}`, { method: "DELETE" });
     state.selectedIds.delete(paperId);
+    state.activePaperId = null;
+    state.activePaperDetail = null;
     updateSelectionBadges();
     await loadHealth();
     await loadTags();
     await loadPapers();
+    setView("library");
     showToast("Статья удалена.");
   } catch (err) {
     showToast(err.message, true);
@@ -451,7 +536,7 @@ async function renderMatrix() {
         if (ev.target.checked) state.selectedIds.add(row.id);
         else state.selectedIds.delete(row.id);
         updateSelectionBadges();
-        renderPaperList();
+        renderCatalog();
       },
     });
     check.checked = state.selectedIds.has(row.id);
@@ -464,10 +549,7 @@ async function renderMatrix() {
             type: "button",
             class: "table-link",
             text: shortPaperName(row.title),
-            onClick: async () => {
-              setView("library");
-              await selectPaper(row.id);
-            },
+            onClick: () => openPaper(row.id),
           }),
           el("div", { class: "table-sub", text: row.venue || "Preprint" }),
         ]),
@@ -724,10 +806,7 @@ function renderGraphInspector() {
       type: "button",
       class: "btn-ghost",
       text: "Открыть статью",
-      onClick: async () => {
-        setView("library");
-        await selectPaper(node.id);
-      },
+      onClick: () => openPaper(node.id),
     })
   );
 
@@ -769,7 +848,7 @@ async function openExportDialog() {
     document.getElementById("downloadExportLink").href = `/api/export/markdown${downloadQs}`;
     document.getElementById("exportScopeHint").textContent = ids.length
       ? `Выбрано статей: ${ids.length}. Сводные выводы сверху, далее таблица и карточки со ссылками.`
-      : `Вся библиотека (${state.papers.length} ст.). Можно выбрать часть статей галочками слева.`;
+      : `Вся библиотека (${state.papers.length} ст.). Можно выбрать часть статей галочками.`;
     document.getElementById("exportDialog").showModal();
   } catch (err) {
     showToast(`Не удалось собрать обзор: ${err.message}`, true);
@@ -829,16 +908,12 @@ function bindEvents() {
     searchTimer = window.setTimeout(() => loadPapers(), 160);
   });
 
-  document.getElementById("tagFilterSelect").addEventListener("change", (ev) => {
-    state.activeTag = ev.target.value;
-    loadPapers();
-  });
-
   document.getElementById("clearSelectionBtn").addEventListener("click", () => {
     state.selectedIds.clear();
     updateSelectionBadges();
-    renderPaperList();
+    renderCatalog();
     if (state.view === "matrix") renderMatrix();
+    if (state.view === "paper") renderPaperDetail();
   });
 
   document.getElementById("openExportBtn").addEventListener("click", openExportDialog);
@@ -866,7 +941,7 @@ function bindEvents() {
       else state.selectedIds.delete(p.id);
     }
     updateSelectionBadges();
-    renderPaperList();
+    renderCatalog();
     renderMatrix();
   });
 
@@ -922,8 +997,7 @@ function bindEvents() {
       await loadHealth();
       await loadTags();
       await loadPapers();
-      await selectPaper(res.paper.id);
-      setView("library");
+      await openPaper(res.paper.id);
       showToast(`PDF (${res.pdf_pages} стр.) разобран за ${res.duration_ms} мс.`);
     } catch (err) {
       showToast(err.message, true);
@@ -954,8 +1028,7 @@ function bindEvents() {
       await loadHealth();
       await loadTags();
       await loadPapers();
-      await selectPaper(res.paper.id);
-      setView("library");
+      await openPaper(res.paper.id);
       showToast(`Статья добавлена за ${res.duration_ms} мс.`);
     } catch (err) {
       showToast(err.message, true);
@@ -991,6 +1064,7 @@ function bindEvents() {
       document.getElementById("editDialog").close();
       await loadTags();
       await loadPapers();
+      renderPaperDetail();
       showToast("Изменения сохранены.");
     } catch (err) {
       showToast(err.message, true);
@@ -1008,9 +1082,10 @@ async function init() {
   await loadTags();
   await loadPapers();
   if (initialPaper) {
-    await selectPaper(initialPaper);
+    await openPaper(initialPaper);
+  } else {
+    setView(initialView, false);
   }
-  setView(initialView, false);
 }
 
 init().catch((err) => showToast(`Ошибка запуска: ${err.message}`, true));
