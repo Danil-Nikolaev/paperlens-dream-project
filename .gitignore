@@ -1,0 +1,13 @@
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+.DS_Store
+docs/_pdf_preview/
