@@ -61,6 +61,24 @@ def test_health_never_exposes_api_key(tmp_path: Path) -> None:
     assert resp.json()["config"]["llm_configured"] is True
 
 
+def test_strip_unsafe_javascript_url(client: TestClient) -> None:
+    resp = client.post(
+        "/api/papers/ingest-text",
+        json={
+            "title": "XSS URL Test Paper",
+            "url": "javascript:alert(1)",
+            "raw_text": "We propose a safe paper parser evaluated on SQuAD achieving 90.1 F1.",
+        },
+    )
+    assert resp.status_code == 201
+    paper = resp.json()["paper"]
+    assert paper["url"] == ""
+
+    patch_resp = client.patch(f"/api/papers/{paper['id']}", json={"url": "javascript:alert(2)"})
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["paper"]["url"] == ""
+
+
 def test_no_env_file_with_secrets_committed() -> None:
     root = Path(__file__).resolve().parent.parent
     env_example = (root / ".env.example").read_text(encoding="utf-8")

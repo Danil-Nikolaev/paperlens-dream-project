@@ -139,7 +139,9 @@ def extract_arxiv_url(text: str, explicit_url: str = "") -> str:
         m_only_id = re.fullmatch(r"(?:arxiv:)?(\d{4}\.\d{4,5}(?:v\d+)?)", url, re.IGNORECASE)
         if m_only_id:
             return f"https://arxiv.org/abs/{m_only_id.group(1)}"
-        return url
+        if re.match(r"^https?://", url, re.IGNORECASE):
+            return url
+        return ""
 
     match = re.search(r"arxiv[:\s/]+(\d{4}\.\d{4,5}(?:v\d+)?)", text, re.IGNORECASE)
     if match:

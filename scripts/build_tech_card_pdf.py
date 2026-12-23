@@ -12,7 +12,8 @@ BENCH_PATH = ROOT / "docs" / "benchmarks.json"
 
 
 def build_html(bench: dict) -> str:
-    assets = (ROOT / "docs" / "assets").resolve().as_uri()
+    assets = "assets"
+    export_kb = bench["export_size_bytes"] / 1024.0
     return f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -244,16 +245,16 @@ def build_html(bench: dict) -> str:
     .shot-card {{
       border: 1px solid #d7e2dc;
       border-radius: 9px;
-      padding: 6px 7px;
+      padding: 5px 6px;
       background: #ffffff;
-      margin: 6px 0 8px;
+      margin: 5px 0 7px;
       break-inside: avoid;
       text-align: center;
     }}
 
     .shot-card img {{
       max-width: 100%;
-      max-height: 74mm;
+      max-height: 79mm;
       width: auto;
       height: auto;
       border-radius: 5px;
@@ -263,7 +264,7 @@ def build_html(bench: dict) -> str:
     }}
 
     .shot-card.shot-compact img {{
-      max-height: 74mm;
+      max-height: 82mm;
     }}
 
     .shot-cap {{
@@ -318,14 +319,14 @@ def build_html(bench: dict) -> str:
       <div class="kpi-lbl">Построение TF-IDF графа</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val">13 / 13</div>
-      <div class="kpi-lbl">Тестов pytest (0.19 с, CI)</div>
+      <div class="kpi-val">14 / 14</div>
+      <div class="kpi-lbl">Тестов pytest (0.20 с, CI)</div>
     </div>
   </div>
 
   <h2>1. Идея, проблема и целевая аудитория</h2>
   <p>При подготовке обзора литературы (например, к Чекпойнту 2 ВКР, где нужно разобрать 8-15 источников с выводами сверху и тезисами по каждой работе) процесс обычно распадается на папку с PDF, разрозненные заметки и ручную таблицу. Через несколько дней уже трудно быстро сопоставить датасеты, метрики и ограничения разных работ.</p>
-  <p><strong>PaperLens</strong> закрывает этот цикл локально в браузере: принимает PDF или текст с arXiv ID, раскладывает статью в единую карточку (цель, метод, датасеты, метрики, плюсы, ограничения, цитаты, теги), показывает связи на графе и в один клик выгружает <code>sources_review.md</code>.</p>
+  <p><strong>PaperLens</strong> собирает этот цикл в одном локальном окне браузера: принимает PDF или текст с arXiv ID, раскладывает статью в единую карточку (цель, метод, датасеты, метрики, плюсы, ограничения, цитаты, теги), показывает связи на графе и в один клик выгружает <code>sources_review.md</code>.</p>
   <div class="two-col">
     <div class="box box-accent">
       <h3>Целевая аудитория</h3>
@@ -345,9 +346,9 @@ def build_html(bench: dict) -> str:
 
   <h2>2. Продуктовые сценарии (User Flow) и границы MVP</h2>
   <ol>
-    <li><strong>Старт на живой библиотеке:</strong> после запуска уже доступны 6 знаковых ML/NLP/LLM статей (Transformer, RAG, LoRA, FlashAttention, ReAct, DPO) с тегами, цитатами и ссылками на arXiv.</li>
+    <li><strong>Старт на живой библиотеке:</strong> после запуска уже доступны 6 классических ML/NLP/LLM-статей (Transformer, RAG, LoRA, FlashAttention, ReAct, DPO) с тегами, цитатами и ссылками на arXiv.</li>
     <li><strong>Импорт статьи:</strong> загрузка PDF (до 10 МБ, до 60 страниц) или вставка текста/arXiv ID; офлайн-парсер (или LLM через <code>.env</code>) раскладывает материал по полям карточки.</li>
-    <li><strong>Сравнение в матрице:</strong> выбор статей чекбоксами, фильтрация по тегу и году, сравнение задачи, архитектуры, датасетов, метрик и ограничений в одной таблице.</li>
+    <li><strong>Сравнение в матрице:</strong> выбор статей чекбоксами, фильтрация по тегу и сортировка по году, сравнение задачи, архитектуры, датасетов, метрик и ограничений в одной таблице.</li>
     <li><strong>Анализ графа связей:</strong> интерактивный SVG-граф по косинусному сходству TF-IDF и общим тегам с ползунком порога и инспектором ближайших работ.</li>
     <li><strong>Экспорт обзора:</strong> выгрузка <code>sources_review.md</code> (сводные выводы сверху, сводная таблица и карточки со ссылками).</li>
   </ol>
@@ -366,7 +367,7 @@ def build_html(bench: dict) -> str:
         <td>OCR для отсканированных PDF без текстового слоя.</td>
       </tr>
       <tr>
-        <td>SQLite (WAL), валидация PDF, экспорт <code>sources_review.md</code>, 13 автотестов и GitHub Actions CI.</td>
+        <td>SQLite (WAL), валидация PDF, экспорт <code>sources_review.md</code>, 14 автотестов и GitHub Actions CI.</td>
         <td>Автоскачивание PDF по DOI/arXiv, локальные dense-эмбеддинги, экспорт BibTeX/LaTeX.</td>
       </tr>
     </tbody>
@@ -417,7 +418,7 @@ def build_html(bench: dict) -> str:
 
       <rect x="442" y="94" width="170" height="56" rx="8" fill="#eef3f8" stroke="#1e5c8a" stroke-width="1.4"/>
       <text x="527" y="117" text-anchor="middle" font-size="11" font-weight="700" fill="#174568">SQLite (WAL Mode)</text>
-      <text x="527" y="134" text-anchor="middle" font-size="9" fill="#375770">papers · paper_tags · runs</text>
+      <text x="527" y="134" text-anchor="middle" font-size="8.7" fill="#375770">papers · paper_tags · analysis_runs</text>
 
       <rect x="442" y="164" width="170" height="64" rx="8" fill="#f7faf8" stroke="#4f6c61" stroke-width="1.4"/>
       <text x="527" y="186" text-anchor="middle" font-size="10.8" font-weight="700" fill="#16241e">Graph &amp; Exporter</text>
@@ -451,7 +452,7 @@ def build_html(bench: dict) -> str:
       <tr><td>Чтение PDF</td><td><code>pypdf</code></td><td>Чистый Python без нативных бинарных зависимостей; стабильно ставится на Apple M1 и в Linux CI.</td></tr>
       <tr><td>NLP и граф</td><td><code>scikit-learn</code> (TF-IDF)</td><td>Косинусное сходство на CPU за ~3 мс, детерминированный результат без интернета и GPU.</td></tr>
       <tr><td>LLM-слой</td><td><code>httpx</code> + OpenAI API</td><td>Независимость от одного провайдера: через <code>.env</code> подключается <code>qubs.dev</code>, Ollama или vLLM.</td></tr>
-      <tr><td>Интерфейс</td><td>HTML / CSS / JS + SVG</td><td>Ноль <code>node_modules</code> и внешних CDN; 100% офлайн-работа и мгновенная загрузка страницы.</td></tr>
+      <tr><td>Интерфейс</td><td>HTML / CSS / JS + SVG</td><td>Без <code>node_modules</code> и внешних CDN; работает полностью офлайн и быстро открывается.</td></tr>
     </tbody>
   </table>
 
@@ -492,7 +493,7 @@ def build_html(bench: dict) -> str:
       <text x="610" y="48" font-size="8.6" fill="#16241e">1. Очистка текста и arXiv ID</text>
       <text x="610" y="65" font-size="8.6" fill="#16241e">2. Скоринг предложений по</text>
       <text x="610" y="77" font-size="8.6" fill="#16241e">   маркерам (цель/метод/плюсы)</text>
-      <text x="610" y="94" font-size="8.6" fill="#16241e">3. Словарь 45+ датасетов и</text>
+      <text x="610" y="94" font-size="8.6" fill="#16241e">3. Словарь из 45 датасетов и</text>
       <text x="610" y="106" font-size="8.6" fill="#16241e">   шаблоны числовых метрик</text>
       <text x="610" y="123" font-size="8.6" fill="#16241e">4. TF-IDF (RU+EN стоп-слова)</text>
       <text x="610" y="135" font-size="8.6" fill="#16241e">   и cosine similarity для графа</text>
@@ -508,7 +509,7 @@ def build_html(bench: dict) -> str:
     <tbody>
       <tr><td><code>GET /api/papers</code> · <code>/api/papers/{{id}}</code></td><td>Поиск/фильтр по тегу и году; карточка статьи + топ-3 похожих работы по TF-IDF.</td></tr>
       <tr><td><code>POST /api/papers/ingest-text</code> · <code>/upload-pdf</code></td><td>Разбор текста/arXiv ID (JSON) или PDF (multipart) с записью телеметрии в <code>analysis_runs</code>.</td></tr>
-      <tr><td><code>PATCH /api/papers/{{id}}</code> · <code>/reanalyze</code></td><td>Ручная правка карточки и заметок; повторный разбор текста в офлайн- или LLM-режиме.</td></tr>
+      <tr><td><code>PATCH /api/papers/{{id}}</code> · <code>POST .../reanalyze</code></td><td>Ручная правка карточки и заметок; повторный разбор текста в офлайн- или LLM-режиме.</td></tr>
       <tr><td><code>GET /api/matrix</code> · <code>/api/graph</code> · <code>/api/export/markdown</code></td><td>Сравнительная матрица, узлы/ребра сходства (<code>threshold</code>) и выгрузка <code>sources_review.md</code>.</td></tr>
     </tbody>
   </table>
@@ -543,7 +544,7 @@ def build_html(bench: dict) -> str:
       <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>{bench["cold_startup_ms"]:.0f} мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
       <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>{bench["memory_rss_mb"]:.1f} МБ / {bench["db_size_kb"]:.1f} КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
       <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>{bench["text_ingest_ms"]:.2f} / {bench["pdf_ingest_ms"]:.2f} мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
-      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>{bench["graph_avg_ms"]:.2f} / {bench["export_avg_ms"]:.2f} мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.6 КБ (6 статей)</td></tr>
+      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>{bench["graph_avg_ms"]:.2f} / {bench["export_avg_ms"]:.2f} мс</strong></td><td>Среднее по 10 запросам; итоговый обзор {export_kb:.1f} КБ (6 статей)</td></tr>
     </tbody>
   </table>
 
@@ -561,11 +562,11 @@ def build_html(bench: dict) -> str:
   </div>
 
   <h2>7. Как использовался ИИ при разработке и какие баги поймали</h2>
-  <p>Работа шла в связке «человек задает продуктовую рамку и принимает решения, ИИ-агент реализует код, тесты и артефакты». Человек определил границы MVP (local-first, отсутствие привязки к одному LLM, формат Чекпойнта 2 ВКР), проверил живые скриншоты и отредактировал тексты; агент написал backend/UI, 13 тестов <code>pytest</code>, скрипты замеров и провел независимый аудит на чистом клоне.</p>
+  <p>Человек задавал требования к MVP (local-first, независимость от одного LLM, формат Чекпойнта 2 ВКР), проверял работу в браузере и редактировал тексты. ИИ-агент писал backend, UI, 14 автотестов <code>pytest</code> и скрипты сборки; финальная проверка выполнена в отдельном чистом клоне репозитория.</p>
   <div class="box box-warn">
     <h3>Три реальных бага, пойманных на живом прогоне</h3>
     <ol>
-      <li><strong>Заниженный размер БД в <code>/api/health</code> (4 КБ вместо 426 КБ):</strong> в режиме SQLite WAL свежие записи сначала лежат в <code>.db-wal</code>. Исправили метрику, просуммировав <code>.db</code>, <code>.db-wal</code> и <code>.db-shm</code>.</li>
+      <li><strong>Заниженный размер БД в <code>/api/health</code> (4 КБ вместо 92 КБ):</strong> в режиме SQLite WAL свежие записи сначала лежат в <code>.db-wal</code>. Исправили метрику, просуммировав <code>.db</code>, <code>.db-wal</code> и <code>.db-shm</code>.</li>
       <li><strong>Размытый TF-IDF (сходство 0.03-0.06):</strong> биграммы и неотфильтрованные русские стоп-слова раздували словарь на 6 статьях. Переход на униграммы и двуязычный стоп-лист поднял сходство родственной пары Attention и FlashAttention до <code>0.26</code>.</li>
       <li><strong>Наложение подписей и ребер в SVG-графе:</strong> на первом скриншоте заголовок RAG вышел за рамку, а бейджи сходства перекрылись в центре. Добавили динамическую ширину плашек, сортировку узлов по теме и сдвиг сталкивающихся меток.</li>
     </ol>
@@ -577,7 +578,7 @@ def build_html(bench: dict) -> str:
       <h3>Безопасность и ограничения</h3>
       <ul>
         <li><strong>Защита загрузки PDF:</strong> проверка расширения, сигнатуры <code>%PDF-</code>, лимит 10 МБ (HTTP 413), до 60 страниц, отклонение зашифрованных файлов и ограничение текста до 120 000 символов.</li>
-        <li><strong>Санитизация и XSS:</strong> очистка имен файлов от <code>../</code>; рендер пользовательских полей в браузере строго через <code>textContent</code>.</li>
+        <li><strong>Санитизация и XSS:</strong> очистка имен файлов от <code>../</code>, проверка схем URL (<code>http/https</code>) и рендер пользовательских полей в браузере строго через <code>textContent</code>.</li>
         <li><strong>Секреты:</strong> <code>.env</code> в <code>.gitignore</code>; автотесты проверяют, что API-ключ не утекает в <code>/api/health</code> и в ошибки отката LLM.</li>
         <li><strong>Ограничения:</strong> сканы без текстового слоя требуют OCR; редкие формулировки в офлайн-режиме можно поправить в модальном окне.</li>
       </ul>

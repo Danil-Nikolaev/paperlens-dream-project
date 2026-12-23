@@ -30,9 +30,10 @@ jobs:
           python3 -c '
           from pathlib import Path
           assert not Path(".env").exists(), ".env must not be committed"
-          for name in ["README.md", "TECH_CARD.md"]:
+          for name in ["README.md", "TECH_CARD.md", "docs/tech_card.html"]:
               p = Path(name)
               if p.exists():
                   text = p.read_text(encoding="utf-8")
                   assert "\u2014" not in text, f"Em-dash found in {name}"
+                  assert "file:///Users/" not in text, f"Local file path found in {name}"
           '

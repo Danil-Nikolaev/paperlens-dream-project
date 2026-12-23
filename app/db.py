@@ -326,6 +326,9 @@ class Database:
                     val = patch[key]
                     if key == "year":
                         val = int(val) if val != "" else None
+                    elif key == "url":
+                        clean_url = str(val).strip()
+                        val = clean_url if clean_url.lower().startswith(("http://", "https://")) else ""
                     else:
                         val = str(val).strip()
                     updates.append(f"{key} = ?")

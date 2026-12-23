@@ -283,7 +283,7 @@ function renderPaperDetail() {
     el("span", { text: `· ${p.venue || "Preprint"}` }),
     el("span", { class: "mini-tag", text: `mode: ${p.extractor_mode}` }),
   ];
-  if (p.url) {
+  if (p.url && /^https?:\/\//i.test(p.url)) {
     metaItems.push(
       el("a", {
         href: p.url,

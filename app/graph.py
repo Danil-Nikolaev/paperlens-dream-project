@@ -148,7 +148,7 @@ def find_similar_papers(
                 "id": int(paper["id"]),
                 "title": paper["title"],
                 "year": paper.get("year"),
-                "similarity": round(sim_matrix[t_idx][idx], 3),
+                "similarity": round(sim_matrix[t_idx][idx], 4),
                 "shared_tags": shared,
             }
         )
