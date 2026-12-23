@@ -526,13 +526,13 @@ def build_html(bench: dict) -> str:
   <p>Скриншоты и замеры сняты с живого локального сервера (<code>uvicorn app.main:app</code>, Apple M1, 8 GB RAM, Python 3.12.8, офлайн-режим).</p>
 
   <div class="shot-card">
-    <img src="{assets}/00_home.png" alt="Главный экран PaperLens">
-    <div class="shot-cap"><strong>Экран 1. Главная страница и загрузка:</strong> понятный сценарий в 3 шага, перетаскивание PDF, вставка текста/arXiv, демо-кнопка «Попробовать на примере QLoRA» и список готовых статей справа.</div>
+    <img src="{assets}/01_library.png" alt="Библиотека PaperLens">
+    <div class="shot-cap"><strong>Экран 1. Библиотека и разбор статьи:</strong> левая панель навигации и поиска, справа чистый читаемый разбор FlashAttention (цель, метод, данные, цифры, плюсы и ограничения без визуального шума).</div>
   </div>
 
   <div class="shot-card">
-    <img src="{assets}/01_library.png" alt="Библиотека PaperLens">
-    <div class="shot-cap"><strong>Экран 2. Библиотека и разбор статьи:</strong> поиск, топ-5 тем, карточка FlashAttention с блоками «Зачем / Как / Плюсы / Минусы» и похожими статьями в процентах (26% сходства с Attention Is All You Need).</div>
+    <img src="{assets}/02_matrix.png" alt="Таблица сравнения PaperLens">
+    <div class="shot-cap"><strong>Экран 2. Таблица сравнения источников:</strong> все 6 работ бок о бок с фильтрацией по теме, сортировкой по году и отметкой статей для экспорта в <code>sources_review.md</code>.</div>
   </div>
 
   <h3>Реальные замеры производительности (Apple M1, 8 GB RAM, офлайн-режим)</h3>

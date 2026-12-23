@@ -291,11 +291,11 @@
 
   <div class="kpi-strip">
     <div class="kpi">
-      <div class="kpi-val">5.0 мс</div>
+      <div class="kpi-val">6.3 мс</div>
       <div class="kpi-lbl">Парсинг PDF + авторазбор</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val">131.2 МБ</div>
+      <div class="kpi-val">131.5 МБ</div>
       <div class="kpi-lbl">Память RSS на Apple M1</div>
     </div>
     <div class="kpi">
@@ -510,13 +510,13 @@
   <p>Скриншоты и замеры сняты с живого локального сервера (<code>uvicorn app.main:app</code>, Apple M1, 8 GB RAM, Python 3.12.8, офлайн-режим).</p>
 
   <div class="shot-card">
-    <img src="assets/00_home.png" alt="Главный экран PaperLens">
-    <div class="shot-cap"><strong>Экран 1. Главная страница и загрузка:</strong> понятный сценарий в 3 шага, перетаскивание PDF, вставка текста/arXiv, демо-кнопка «Попробовать на примере QLoRA» и список готовых статей справа.</div>
+    <img src="assets/01_library.png" alt="Библиотека PaperLens">
+    <div class="shot-cap"><strong>Экран 1. Библиотека и разбор статьи:</strong> левая панель навигации и поиска, справа чистый читаемый разбор FlashAttention (цель, метод, данные, цифры, плюсы и ограничения без визуального шума).</div>
   </div>
 
   <div class="shot-card">
-    <img src="assets/01_library.png" alt="Библиотека PaperLens">
-    <div class="shot-cap"><strong>Экран 2. Библиотека и разбор статьи:</strong> поиск, топ-5 тем, карточка FlashAttention с блоками «Зачем / Как / Плюсы / Минусы» и похожими статьями в процентах (26% сходства с Attention Is All You Need).</div>
+    <img src="assets/02_matrix.png" alt="Таблица сравнения PaperLens">
+    <div class="shot-cap"><strong>Экран 2. Таблица сравнения источников:</strong> все 6 работ бок о бок с фильтрацией по теме, сортировкой по году и отметкой статей для экспорта в <code>sources_review.md</code>.</div>
   </div>
 
   <h3>Реальные замеры производительности (Apple M1, 8 GB RAM, офлайн-режим)</h3>
@@ -525,10 +525,10 @@
       <tr><th>Сценарий</th><th>Замер</th><th>Комментарий</th></tr>
     </thead>
     <tbody>
-      <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>1011 мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
-      <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>131.2 МБ / 92.0 КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
-      <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>7.02 / 4.98 мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
-      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>2.37 / 1.06 мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.1 КБ (6 статей)</td></tr>
+      <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>1041 мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
+      <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>131.5 МБ / 426.3 КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
+      <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>6.27 / 6.30 мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
+      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>2.40 / 1.15 мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.1 КБ (6 статей)</td></tr>
     </tbody>
   </table>
 

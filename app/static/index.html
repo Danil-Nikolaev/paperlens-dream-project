@@ -3,337 +3,295 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PaperLens | Разбор научных статей для обзора ВКР</title>
+  <title>PaperLens</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <button type="button" class="brand" id="brandHomeBtn" title="На главную">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-            <rect width="28" height="28" rx="8" fill="#0f6b53"/>
-            <circle cx="12.5" cy="12.5" r="5" stroke="#ffffff" stroke-width="2.2"/>
-            <line x1="16.4" y1="16.4" x2="21" y2="21" stroke="#9be3c8" stroke-width="2.5" stroke-linecap="round"/>
+  <div class="app-shell">
+    <!-- LEFT RAIL: quiet neutral surface for navigation & paper list -->
+    <aside class="rail" aria-label="Навигация и библиотека">
+      <div class="rail-top">
+        <div class="brand">
+          <svg class="brand-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="17" height="17" rx="4.5" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="9.2" cy="9.2" r="3.2" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M11.7 11.7L14.8 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-        </span>
-        <span class="brand-text">
           <span class="brand-name">PaperLens</span>
-          <span class="brand-sub">Обзор статей для ВКР</span>
-        </span>
-      </button>
+        </div>
+        <span id="modeBadge" class="mode-text">Офлайн</span>
+      </div>
 
-      <nav class="nav-tabs" aria-label="Навигация">
-        <button type="button" class="nav-tab active" data-view="home">Главная</button>
-        <button type="button" class="nav-tab" data-view="library">1. Статьи <span id="navPaperCount" class="tab-pill">0</span></button>
-        <button type="button" class="nav-tab" data-view="matrix">2. Таблица</button>
-        <button type="button" class="nav-tab" data-view="graph">3. Карта связей</button>
-      </nav>
-
-      <div class="topbar-actions">
-        <span id="modeBadge" class="status-pill" title="Режим анализа текста">Офлайн</span>
-        <button type="button" id="openExportBtn" class="btn btn-primary">
-          Скачать обзор (.md)
-          <span id="selectedBadge" class="badge-count hidden">0</span>
+      <div class="rail-action">
+        <button type="button" id="openAddBtn" class="btn-primary-full">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Добавить статью
         </button>
       </div>
-    </div>
-  </header>
 
-  <main class="workspace">
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      <nav class="rail-nav" aria-label="Разделы">
+        <button type="button" class="rail-tab active" data-view="library">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 2.5h10v11H3zM5.5 5.5h5M5.5 8h5M5.5 10.5h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Статьи</span>
+          <span id="navPaperCount" class="rail-count">0</span>
+        </button>
+        <button type="button" class="rail-tab" data-view="matrix">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 3.5h12v9H2zM2 6.5h12M6 6.5v6M10.5 6.5v6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <span>Таблица сравнения</span>
+        </button>
+        <button type="button" class="rail-tab" data-view="graph">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="4" cy="4.5" r="1.8" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="12" cy="4.5" r="1.8" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="8" cy="12" r="1.8" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M5.6 5.3l4.8 0M4.9 6.1l2.2 4.3M11.1 6.1l-2.2 4.3" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+          <span>Связи статей</span>
+        </button>
+      </nav>
 
-    <!-- ==================== VIEW 0: HOME (CLEAR ONBOARDING + QUICK START) ==================== -->
-    <section id="view-home" class="view active">
-      <div class="hero-block">
-        <div class="hero-pill">Локальный помощник для Чекпойнта 2 ВКР · работает без интернета и платных ключей</div>
-        <h1 class="hero-title">Из пачки PDF-статей в готовый обзор литературы за пару минут</h1>
-        <p class="hero-lead">Загрузите научные статьи. PaperLens сам выделит суть, метод, метрики и минусы, соберет сравнительную таблицу и выгрузит готовый файл <code>sources_review.md</code>.</p>
+      <div class="rail-divider"></div>
 
-        <div class="steps-row">
-          <div class="step-card">
-            <span class="step-num">01</span>
-            <div>
-              <div class="step-title">Загрузите PDF или текст</div>
-              <div class="step-desc">Перетащите файл статьи или вставьте аннотацию с номером arXiv.</div>
-            </div>
-          </div>
-          <div class="step-card">
-            <span class="step-num">02</span>
-            <div>
-              <div class="step-title">Разберите и сравните</div>
-              <div class="step-desc">Получите карточку с плюсами/минусами, таблицу сравнения и карту связей.</div>
-            </div>
-          </div>
-          <div class="step-card">
-            <span class="step-num">03</span>
-            <div>
-              <div class="step-title">Скачайте обзор ВКР</div>
-              <div class="step-desc">Одна кнопка: готовый <code>sources_review.md</code> с выводами сверху и ссылками.</div>
-            </div>
-          </div>
-        </div>
+      <div class="rail-search">
+        <input id="searchInput" type="search" placeholder="Поиск статьи..." aria-label="Поиск статьи">
+        <select id="tagFilterSelect" aria-label="Фильтр по теме">
+          <option value="">Все темы</option>
+        </select>
       </div>
 
-      <div class="home-grid">
-        <!-- Left: Interactive Upload / Demo -->
-        <div class="card card-padded">
-          <div class="card-head-row">
+      <div id="paperList" class="rail-list" role="listbox" aria-label="Список статей"></div>
+
+      <div class="rail-footer">
+        <button type="button" id="openExportBtn" class="btn-export">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 2.5v7.5m0 0l-2.8-2.8M8 10l2.8-2.8M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Скачать обзор .md</span>
+          <span id="selectedBadge" class="export-count hidden">0</span>
+        </button>
+        <button type="button" id="clearSelectionBtn" class="btn-text-quiet hidden">Снять отметки</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CANVAS: pure white focused workspace -->
+    <main class="canvas">
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- VIEW 1: PAPER READER (clean editorial document) -->
+      <section id="view-library" class="view active">
+        <article id="paperDetail" class="doc-container">
+          <div class="empty-state">Выберите статью в списке слева или нажмите «Добавить статью».</div>
+        </article>
+      </section>
+
+      <!-- VIEW 2: COMPARISON TABLE (clean full-width data table) -->
+      <section id="view-matrix" class="view">
+        <div class="wide-container">
+          <header class="view-header">
             <div>
-              <h2>Добавить статью прямо сейчас</h2>
-              <p class="subtext">Разбор идет локально на вашем компьютере за миллисекунды.</p>
+              <h1>Таблица сравнения</h1>
+              <p class="view-sub">Отметьте нужные работы галочками, чтобы выгрузить только их в обзор литературы.</p>
             </div>
+            <div class="view-controls">
+              <input id="matrixSearch" type="search" placeholder="Фильтр..." aria-label="Фильтр таблицы">
+              <select id="matrixTagSelect" aria-label="Тема">
+                <option value="">Все темы</option>
+              </select>
+              <select id="matrixSortSelect" aria-label="Сортировка">
+                <option value="year_desc">Сначала новые</option>
+                <option value="year_asc">Сначала ранние</option>
+                <option value="title_asc">По алфавиту</option>
+              </select>
+              <label class="inline-check">
+                <input type="checkbox" id="matrixSelectedOnly">
+                <span>Отмеченные (<span id="matrixSelectedCount">0</span>)</span>
+              </label>
+            </div>
+          </header>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="matrixSelectAll" aria-label="Выбрать все"></th>
+                  <th>Статья</th>
+                  <th>Год</th>
+                  <th>Цель</th>
+                  <th>Метод</th>
+                  <th>Датасеты</th>
+                  <th>Метрики</th>
+                  <th>Ограничения</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SIMILARITY GRAPH -->
+      <section id="view-graph" class="view">
+        <div class="wide-container">
+          <header class="view-header">
+            <div>
+              <h1>Связи между статьями</h1>
+              <p class="view-sub">Линии показывают текстовое сходство (TF-IDF) и общие темы. Узлы можно перетаскивать.</p>
+            </div>
+            <div class="view-controls">
+              <label class="slider-wrap">
+                <span>Порог: <strong id="thresholdVal">6%</strong></span>
+                <input id="thresholdSlider" type="range" min="0.02" max="0.35" step="0.02" value="0.06">
+              </label>
+              <button type="button" id="resetGraphBtn" class="btn-ghost">Сбросить</button>
+            </div>
+          </header>
+
+          <div class="graph-split">
+            <div class="graph-stage">
+              <svg id="graphSvg" class="graph-svg" viewBox="0 0 860 500" role="img" aria-label="Карта связей между статьями"></svg>
+              <div id="graphStatsBar" class="graph-caption"></div>
+            </div>
+            <aside id="graphInspector" class="graph-inspector"></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ADD PAPER COMPOSER -->
+      <section id="view-add" class="view">
+        <div class="doc-container">
+          <header class="view-header">
+            <div>
+              <h1>Добавить статью</h1>
+              <p class="view-sub">Загрузите PDF или вставьте текст. Разбор идет локально на вашем компьютере и сразу создает карточку.</p>
+            </div>
+            <button type="button" id="quickDemoBtn" class="btn-subtle">Загрузить пример (QLoRA)</button>
+          </header>
+
+          <div class="seg-tabs" role="tablist">
+            <button type="button" class="seg-tab active" id="tabUploadPdf">PDF-файл</button>
+            <button type="button" class="seg-tab" id="tabPasteText">Текст или arXiv</button>
           </div>
 
-          <div class="mode-switch" role="tablist">
-            <button type="button" class="mode-btn active" id="tabUploadPdf">Загрузить PDF</button>
-            <button type="button" class="mode-btn" id="tabPasteText">Вставить текст / arXiv</button>
-          </div>
-
-          <!-- PDF Upload Pane -->
-          <form id="pdfForm" class="form-stack">
+          <form id="pdfForm" class="clean-form">
             <label class="dropzone" id="pdfDropzone">
               <input type="file" id="pdfFileInput" name="file" accept=".pdf,application/pdf" required>
-              <span class="dropzone-icon" aria-hidden="true">PDF</span>
-              <span class="dropzone-title" id="pdfFileLabel">Перетащите PDF-статью сюда или нажмите, чтобы выбрать файл</span>
-              <span class="dropzone-hint">До 10 МБ и 60 страниц · текст извлекается локально, никуда не отправляется</span>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 16V5m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="dropzone-main" id="pdfFileLabel">Перетащите PDF сюда или нажмите для выбора</span>
+              <span class="dropzone-sub">До 10 МБ и 60 страниц. Файл читается локально через pypdf.</span>
             </label>
 
-            <details class="extra-fields">
-              <summary>Уточнить название, год или теги (необязательно)</summary>
-              <div class="extra-fields-body">
-                <div class="form-row-2">
-                  <label>Название<input type="text" name="title" placeholder="Извлечется из PDF само"></label>
+            <details class="more-details">
+              <summary>Указать название, год или ссылку вручную</summary>
+              <div class="details-fields">
+                <div class="field-row-2">
+                  <label>Название<input type="text" name="title" placeholder="Извлечется из PDF автоматически"></label>
                   <label>Год<input type="number" name="year" min="1950" max="2035" placeholder="2024"></label>
                 </div>
-                <div class="form-row-2">
+                <div class="field-row-2">
                   <label>Авторы<input type="text" name="authors" placeholder="Фамилии авторов"></label>
-                  <label>Ссылка или arXiv ID<input type="text" name="url" placeholder="2401.12345"></label>
+                  <label>arXiv ID или ссылка<input type="text" name="url" placeholder="2401.12345"></label>
                 </div>
-                <label>Теги (через запятую)<input type="text" name="tags" placeholder="llm, rag, evaluation"></label>
+                <label>Теги через запятую<input type="text" name="tags" placeholder="llm, rag, evaluation"></label>
               </div>
             </details>
 
-            <label class="toggle-check subtle-toggle">
+            <label class="inline-check quiet-check">
               <input type="checkbox" name="use_llm" id="pdfUseLlm">
-              <span id="pdfLlmLabel">Усилить через внешний LLM API (.env)</span>
+              <span id="pdfLlmLabel">Использовать внешний LLM API из .env</span>
             </label>
 
-            <div class="action-row">
-              <button type="submit" class="btn btn-primary btn-lg">Разобрать PDF</button>
-              <button type="button" id="quickDemoBtn" class="btn btn-soft btn-lg">Попробовать на примере QLoRA</button>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Разобрать PDF</button>
             </div>
           </form>
 
-          <!-- Paste Text Pane -->
-          <form id="textForm" class="form-stack hidden">
-            <label>Текст статьи (аннотация, метод, результаты) *
-              <textarea name="raw_text" rows="5" required placeholder="Вставьте фрагмент статьи на английском или русском (от 20 символов)..."></textarea>
+          <form id="textForm" class="clean-form hidden">
+            <label>Текст статьи (аннотация, метод, результаты)
+              <textarea name="raw_text" rows="7" required placeholder="Вставьте фрагмент текста статьи (минимум 20 символов)..."></textarea>
             </label>
-            <div class="form-row-2">
-              <label>Название статьи<input type="text" name="title" placeholder="Например: QLoRA: Efficient Finetuning..."></label>
-              <label>Ссылка или arXiv ID<input type="text" name="url" placeholder="2305.14314"></label>
+            <div class="field-row-2">
+              <label>Название<input type="text" name="title" placeholder="QLoRA: Efficient Finetuning of Quantized LLMs"></label>
+              <label>arXiv ID или ссылка<input type="text" name="url" placeholder="2305.14314"></label>
             </div>
-            <div class="form-row-3">
+            <div class="field-row-3">
               <label>Авторы<input type="text" name="authors" placeholder="Tim Dettmers et al."></label>
               <label>Год<input type="number" name="year" min="1950" max="2035" placeholder="2023"></label>
-              <label>Площадка<input type="text" name="venue" placeholder="NeurIPS 2023"></label>
+              <label>Конференция / площадка<input type="text" name="venue" placeholder="NeurIPS 2023"></label>
             </div>
-            <label>Теги (через запятую)<input type="text" name="tags" placeholder="peft, quantization, llm"></label>
-            <label class="toggle-check subtle-toggle">
+            <label>Теги через запятую<input type="text" name="tags" placeholder="peft, quantization, llm"></label>
+            <label class="inline-check quiet-check">
               <input type="checkbox" name="use_llm" id="textUseLlm">
-              <span id="textLlmLabel">Усилить через внешний LLM API (.env)</span>
+              <span id="textLlmLabel">Использовать внешний LLM API из .env</span>
             </label>
-            <div class="action-row">
-              <button type="submit" class="btn btn-primary btn-lg">Разобрать текст</button>
-              <button type="button" id="fillDemoTextBtn" class="btn btn-soft">Заполнить примером</button>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Разобрать и сохранить</button>
+              <button type="button" id="fillDemoTextBtn" class="btn-ghost">Вставить текст примера</button>
             </div>
           </form>
         </div>
-
-        <!-- Right: Ready Library Preview -->
-        <div class="card card-padded">
-          <div class="card-head-row">
-            <div>
-              <h2>Уже загружено в библиотеку <span id="homePaperCount" class="count-chip">0</span></h2>
-              <p class="subtext">Нажмите на любую статью, чтобы посмотреть готовый разбор.</p>
-            </div>
-          </div>
-
-          <div id="homePaperList" class="home-paper-list"></div>
-
-          <div class="home-quick-links">
-            <button type="button" class="btn btn-secondary" data-jump-view="library">Все карточки</button>
-            <button type="button" class="btn btn-secondary" data-jump-view="matrix">Сравнить в таблице</button>
-            <button type="button" class="btn btn-secondary" data-jump-view="graph">Открыть карту связей</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 1: LIBRARY ==================== -->
-    <section id="view-library" class="view">
-      <div class="section-banner">
-        <div>
-          <h2>Шаг 1. Библиотека и разбор статей</h2>
-          <p class="subtext">Выберите статью слева, чтобы увидеть ее суть, плюсы, минусы и похожие работы. Галочки слева выбирают статьи для таблицы и экспорта.</p>
-        </div>
-        <div class="banner-actions">
-          <button type="button" id="clearSelectionBtn" class="btn btn-secondary hidden">Сбросить выбор</button>
-          <button type="button" class="btn btn-soft" data-jump-view="home">+ Загрузить еще статью</button>
-        </div>
-      </div>
-
-      <div class="library-layout">
-        <aside class="sidebar-panel">
-          <div class="search-box">
-            <input id="searchInput" type="search" placeholder="Поиск по названию, методу или датасету...">
-          </div>
-          <div id="tagFilters" class="tag-chips" aria-label="Темы"></div>
-          <div id="paperList" class="paper-list"></div>
-        </aside>
-
-        <article id="paperDetail" class="detail-panel">
-          <div class="empty-state">Выберите статью слева, чтобы открыть разбор.</div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 2: MATRIX ==================== -->
-    <section id="view-matrix" class="view">
-      <div class="section-banner">
-        <div>
-          <h2>Шаг 2. Сравнительная таблица статей</h2>
-          <p class="subtext">Сопоставьте работы бок о бок по цели, методу, данным, метрикам и ограничениям. Клик по названию открывает полную карточку.</p>
-        </div>
-        <div class="banner-actions">
-          <button type="button" id="matrixExportBtn" class="btn btn-primary">Скачать обзор выбранных</button>
-        </div>
-      </div>
-
-      <div class="card card-padded">
-        <div class="toolbar-controls matrix-controls">
-          <input id="matrixSearch" type="search" placeholder="Поиск по таблице...">
-          <select id="matrixTagSelect" aria-label="Фильтр по теме">
-            <option value="">Все темы</option>
-          </select>
-          <select id="matrixSortSelect" aria-label="Сортировка">
-            <option value="year_desc">Сначала свежие</option>
-            <option value="year_asc">Сначала ранние</option>
-            <option value="title_asc">По названию (A-Z)</option>
-          </select>
-          <label class="toggle-check">
-            <input type="checkbox" id="matrixSelectedOnly">
-            <span>Только отмеченные (<span id="matrixSelectedCount">0</span>)</span>
-          </label>
-        </div>
-        <div class="table-wrap">
-          <table class="matrix-table">
-            <thead>
-              <tr>
-                <th class="col-check"><input type="checkbox" id="matrixSelectAll" title="Отметить все"></th>
-                <th>Статья</th>
-                <th>Год</th>
-                <th>Зачем делали</th>
-                <th>Метод</th>
-                <th>Датасеты</th>
-                <th>Цифры и метрики</th>
-                <th>Минусы</th>
-              </tr>
-            </thead>
-            <tbody id="matrixBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 3: GRAPH ==================== -->
-    <section id="view-graph" class="view">
-      <div class="section-banner">
-        <div>
-          <h2>Шаг 3. Карта связей между статьями</h2>
-          <p class="subtext">Каждая точка на карте соответствует одной статье. Линии соединяют похожие по содержанию и темам работы (процент показывает сходство TF-IDF). Точки можно перетаскивать мышкой.</p>
-        </div>
-        <div class="banner-actions">
-          <label class="range-control">
-            <span>Мин. сходство: <strong id="thresholdVal">6%</strong></span>
-            <input id="thresholdSlider" type="range" min="0.02" max="0.35" step="0.02" value="0.06">
-          </label>
-          <button type="button" id="resetGraphBtn" class="btn btn-secondary">Выровнять карту</button>
-        </div>
-      </div>
-
-      <div class="graph-layout">
-        <div class="card card-padded">
-          <div id="graphCanvasWrap" class="graph-canvas-wrap">
-            <svg id="graphSvg" class="graph-svg" viewBox="0 0 920 520" role="img" aria-label="Интерактивная карта связей между статьями"></svg>
-          </div>
-          <div id="graphStatsBar" class="graph-stats-bar"></div>
-        </div>
-
-        <aside id="graphInspector" class="card card-padded graph-inspector">
-          <h3>Выберите статью на карте</h3>
-          <p class="subtext">Нажмите на любой кружок слева, чтобы увидеть ее ближайших соседей и общие темы.</p>
-        </aside>
-      </div>
-    </section>
-  </main>
-
-  <!-- EXPORT MODAL -->
-  <div id="exportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
-    <div class="modal-card modal-wide">
-      <div class="modal-head">
-        <div>
-          <h3 id="exportModalTitle">Готовый обзор литературы (sources_review.md)</h3>
-          <p id="exportScopeHint" class="subtext"></p>
-        </div>
-        <button type="button" class="icon-btn" data-close-modal="exportModal" aria-label="Закрыть">x</button>
-      </div>
-      <div class="modal-body">
-        <pre id="exportPreview" class="markdown-preview"></pre>
-      </div>
-      <div class="modal-foot">
-        <button type="button" id="copyExportBtn" class="btn btn-secondary">Скопировать текст</button>
-        <a id="downloadExportLink" class="btn btn-primary" href="/api/export/markdown" download="sources_review.md">Скачать sources_review.md</a>
-      </div>
-    </div>
+      </section>
+    </main>
   </div>
 
-  <!-- EDIT PAPER MODAL -->
-  <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-    <div class="modal-card modal-wide">
-      <div class="modal-head">
-        <h3 id="editModalTitle">Редактировать карточку статьи</h3>
-        <button type="button" class="icon-btn" data-close-modal="editModal" aria-label="Закрыть">x</button>
+  <!-- EXPORT DIALOG -->
+  <dialog id="exportDialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <h2>Обзор источников (sources_review.md)</h2>
+        <p id="exportScopeHint" class="view-sub"></p>
       </div>
-      <form id="editForm" class="modal-body form-stack">
-        <input type="hidden" name="id">
-        <label>Название<input type="text" name="title" required></label>
-        <div class="form-row-3">
-          <label>Авторы<input type="text" name="authors"></label>
-          <label>Год<input type="number" name="year" min="1950" max="2035"></label>
-          <label>Площадка<input type="text" name="venue"></label>
-        </div>
-        <label>Ссылка (https://...)<input type="text" name="url"></label>
-        <label>Зачем делали (цель)<textarea name="objective" rows="2"></textarea></label>
-        <label>Как работает (метод и архитектура)<textarea name="method" rows="2"></textarea></label>
-        <div class="form-row-2">
-          <label>Датасеты<textarea name="datasets" rows="2"></textarea></label>
-          <label>Цифры и метрики<textarea name="metrics" rows="2"></textarea></label>
-        </div>
-        <div class="form-row-2">
-          <label>Плюсы<textarea name="strengths" rows="2"></textarea></label>
-          <label>Минусы и ограничения<textarea name="limitations" rows="2"></textarea></label>
-        </div>
-        <label>Теги (через запятую)<input type="text" name="tags"></label>
-        <label>Моя заметка для ВКР<textarea name="notes" rows="2"></textarea></label>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-secondary" data-close-modal="editModal">Отмена</button>
-          <button type="submit" class="btn btn-primary">Сохранить</button>
-        </div>
-      </form>
+      <button type="button" class="btn-icon" data-close-dialog="exportDialog" aria-label="Закрыть">&times;</button>
     </div>
-  </div>
+    <div class="dialog-body">
+      <pre id="exportPreview" class="code-preview"></pre>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" id="copyExportBtn" class="btn-ghost">Скопировать</button>
+      <a id="downloadExportLink" class="btn-primary" href="/api/export/markdown" download="sources_review.md">Скачать sources_review.md</a>
+    </div>
+  </dialog>
+
+  <!-- EDIT DIALOG -->
+  <dialog id="editDialog" class="dialog">
+    <div class="dialog-head">
+      <h2>Редактировать статью</h2>
+      <button type="button" class="btn-icon" data-close-dialog="editDialog" aria-label="Закрыть">&times;</button>
+    </div>
+    <form id="editForm" class="dialog-body clean-form">
+      <input type="hidden" name="id">
+      <label>Название<input type="text" name="title" required></label>
+      <div class="field-row-3">
+        <label>Авторы<input type="text" name="authors"></label>
+        <label>Год<input type="number" name="year" min="1950" max="2035"></label>
+        <label>Площадка<input type="text" name="venue"></label>
+      </div>
+      <label>Ссылка (https://...)<input type="text" name="url"></label>
+      <label>Цель исследования<textarea name="objective" rows="2"></textarea></label>
+      <label>Метод и архитектура<textarea name="method" rows="2"></textarea></label>
+      <div class="field-row-2">
+        <label>Датасеты<textarea name="datasets" rows="2"></textarea></label>
+        <label>Метрики и результаты<textarea name="metrics" rows="2"></textarea></label>
+      </div>
+      <div class="field-row-2">
+        <label>Сильные стороны<textarea name="strengths" rows="2"></textarea></label>
+        <label>Ограничения<textarea name="limitations" rows="2"></textarea></label>
+      </div>
+      <label>Теги через запятую<input type="text" name="tags"></label>
+      <label>Личная заметка<textarea name="notes" rows="2"></textarea></label>
+      <div class="dialog-foot">
+        <button type="button" class="btn-ghost" data-close-dialog="editDialog">Отмена</button>
+        <button type="submit" class="btn-primary">Сохранить изменения</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="/static/app.js"></script>
 </body>

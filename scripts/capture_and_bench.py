@@ -173,8 +173,7 @@ def main() -> None:
             bench["cold_startup_ms"] = startup_ms
             BENCH_PATH.write_text(json.dumps(bench, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-            capture_screenshot(f"{BASE_URL}/?view=home", ASSETS_DIR / "00_home.png", 1440, 960)
-            capture_screenshot(f"{BASE_URL}/?view=library&paper=4", ASSETS_DIR / "01_library.png", 1440, 920)
+            capture_screenshot(f"{BASE_URL}/?view=library&paper=4", ASSETS_DIR / "01_library.png", 1440, 900)
             capture_screenshot(f"{BASE_URL}/?view=matrix", ASSETS_DIR / "02_matrix.png", 1440, 860)
             capture_screenshot(f"{BASE_URL}/?view=graph", ASSETS_DIR / "03_graph.png", 1440, 860)
             print("Benchmarks:", json.dumps(bench, ensure_ascii=False))

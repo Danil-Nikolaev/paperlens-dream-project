@@ -1,7 +1,7 @@
 "use strict";
 
 const state = {
-  view: "home",
+  view: "library",
   papers: [],
   tags: [],
   activeTag: "",
@@ -18,39 +18,24 @@ const state = {
   exportMarkdown: "",
 };
 
-const TAG_PALETTE = [
-  "#0f6b53",
-  "#1e5c8a",
-  "#7b4b94",
-  "#b85a1c",
-  "#2f7d4d",
-  "#4c5c96",
-  "#9a3f5c",
-];
+const NODE_COLORS = ["#146c52", "#275d8c", "#744c8f", "#a6541e", "#366e4e", "#4d5b8c"];
 
-function tagColor(tag) {
+function nodeColor(tag) {
   let hash = 0;
   const s = String(tag || "research");
   for (let i = 0; i < s.length; i += 1) {
     hash = (hash * 31 + s.charCodeAt(i)) % 997;
   }
-  return TAG_PALETTE[hash % TAG_PALETTE.length];
-}
-
-function shortGist(text, maxLen = 105) {
-  const clean = String(text || "").replace(/\s+/g, " ").trim();
-  if (!clean) return "Нажмите, чтобы открыть структурированный разбор";
-  if (clean.length <= maxLen) return clean;
-  return clean.slice(0, maxLen - 1).trimEnd() + "...";
+  return NODE_COLORS[hash % NODE_COLORS.length];
 }
 
 function shortPaperName(title) {
   const clean = String(title || "").trim();
   if (clean.includes(":")) {
     const prefix = clean.split(":", 1)[0].trim();
-    if (prefix.length >= 3 && prefix.length <= 34) return prefix;
+    if (prefix.length >= 3 && prefix.length <= 32) return prefix;
   }
-  return clean.length > 42 ? clean.slice(0, 40).trimEnd() + "..." : clean;
+  return clean.length > 34 ? clean.slice(0, 32).trimEnd() + "..." : clean;
 }
 
 function pct(score) {
@@ -72,11 +57,8 @@ function el(tag, attrs = {}, children = []) {
   }
   for (const child of Array.isArray(children) ? children : [children]) {
     if (child === null || child === undefined) continue;
-    if (typeof child === "string") {
-      node.appendChild(document.createTextNode(child));
-    } else {
-      node.appendChild(child);
-    }
+    if (typeof child === "string") node.appendChild(document.createTextNode(child));
+    else node.appendChild(child);
   }
   return node;
 }
@@ -87,13 +69,13 @@ function showToast(message, isError = false) {
   toast.classList.toggle("error", isError);
   toast.classList.remove("hidden");
   window.clearTimeout(showToast._timer);
-  showToast._timer = window.setTimeout(() => toast.classList.add("hidden"), 4200);
+  showToast._timer = window.setTimeout(() => toast.classList.add("hidden"), 3800);
 }
 
 async function apiJson(url, options = {}) {
   const resp = await fetch(url, options);
-  const contentType = resp.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await resp.json() : await resp.text();
+  const ct = resp.headers.get("content-type") || "";
+  const data = ct.includes("application/json") ? await resp.json() : await resp.text();
   if (!resp.ok) {
     const detail = typeof data === "object" && data && data.detail ? data.detail : `Ошибка ${resp.status}`;
     throw new Error(detail);
@@ -118,11 +100,12 @@ function updateSelectionBadges() {
 }
 
 function setView(viewName, syncUrl = true) {
-  const normalized = viewName === "add" ? "home" : viewName;
-  const allowed = ["home", "library", "matrix", "graph"];
-  const target = allowed.includes(normalized) ? normalized : "home";
+  const normalized = viewName === "home" ? "library" : viewName;
+  const allowed = ["library", "matrix", "graph", "add"];
+  const target = allowed.includes(normalized) ? normalized : "library";
   state.view = target;
-  for (const btn of document.querySelectorAll(".nav-tab")) {
+
+  for (const btn of document.querySelectorAll(".rail-tab")) {
     btn.classList.toggle("active", btn.dataset.view === target);
   }
   for (const sec of document.querySelectorAll(".view")) {
@@ -139,9 +122,8 @@ function setView(viewName, syncUrl = true) {
 
 async function loadHealth() {
   state.health = await apiJson("/api/health");
-  const badge = document.getElementById("modeBadge");
   const cfg = state.health.config || {};
-  badge.textContent = cfg.llm_configured ? `LLM: ${cfg.llm_model}` : "Офлайн-режим";
+  document.getElementById("modeBadge").textContent = cfg.llm_configured ? `LLM: ${cfg.llm_model}` : "Офлайн";
 
   for (const [boxId, labelId] of [
     ["pdfUseLlm", "pdfLlmLabel"],
@@ -152,7 +134,7 @@ async function loadHealth() {
     if (!cfg.llm_configured) {
       box.checked = false;
       box.disabled = true;
-      lbl.textContent = "Работает встроенный офлайн-разбор (LLM подключается через .env)";
+      lbl.textContent = "LLM API не задан в .env (работает офлайн-парсер)";
     } else {
       box.disabled = false;
       lbl.textContent = `Усилить разбор через LLM (${cfg.llm_model})`;
@@ -163,8 +145,19 @@ async function loadHealth() {
 async function loadTags() {
   const data = await apiJson("/api/tags");
   state.tags = data.tags || [];
-  renderTagFilters();
-  renderMatrixTagOptions();
+  renderTagSelects();
+}
+
+function renderTagSelects() {
+  for (const id of ["tagFilterSelect", "matrixTagSelect"]) {
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Все темы</option>';
+    for (const item of state.tags) {
+      sel.appendChild(el("option", { value: item.tag, text: `${item.tag} (${item.count})` }));
+    }
+    sel.value = prev;
+  }
 }
 
 async function loadPapers() {
@@ -174,11 +167,7 @@ async function loadPapers() {
   const qs = params.toString() ? `?${params.toString()}` : "";
   const data = await apiJson(`/api/papers${qs}`);
   state.papers = data.papers || [];
-
   document.getElementById("navPaperCount").textContent = String(state.papers.length);
-  document.getElementById("homePaperCount").textContent = String(state.papers.length);
-
-  renderHomePapers();
   renderPaperList();
 
   if (state.papers.length === 0) {
@@ -192,81 +181,18 @@ async function loadPapers() {
   }
 }
 
-function renderHomePapers() {
-  const box = document.getElementById("homePaperList");
-  box.innerHTML = "";
-  if (state.papers.length === 0) {
-    box.appendChild(el("div", { class: "empty-state", text: "Пока нет статей. Загрузите первую слева." }));
-    return;
-  }
-  for (const paper of state.papers.slice(0, 7)) {
-    const row = el(
-      "button",
-      {
-        type: "button",
-        class: "home-paper-row",
-        onClick: async () => {
-          setView("library");
-          await selectPaper(paper.id);
-        },
-      },
-      [
-        el("div", {}, [
-          el("div", { class: "home-paper-title", text: shortPaperName(paper.title) }),
-          el("div", { class: "home-paper-gist", text: shortGist(paper.objective || paper.method, 95) }),
-        ]),
-        el("span", { class: "year-pill", text: String(paper.year || "PDF") }),
-      ]
-    );
-    box.appendChild(row);
-  }
-}
-
-function renderTagFilters() {
-  const wrap = document.getElementById("tagFilters");
-  wrap.innerHTML = "";
-  wrap.appendChild(
-    el("button", {
-      type: "button",
-      class: `tag-chip ${state.activeTag === "" ? "active" : ""}`,
-      text: "Все темы",
-      onClick: () => {
-        state.activeTag = "";
-        renderTagFilters();
-        loadPapers();
-      },
-    })
-  );
-
-  // Show only top 5 recurring tags to avoid clutter.
-  for (const item of state.tags.slice(0, 5)) {
-    wrap.appendChild(
-      el("button", {
-        type: "button",
-        class: `tag-chip ${state.activeTag === item.tag ? "active" : ""}`,
-        text: `${item.tag} (${item.count})`,
-        onClick: () => {
-          state.activeTag = state.activeTag === item.tag ? "" : item.tag;
-          renderTagFilters();
-          loadPapers();
-        },
-      })
-    );
-  }
-}
-
 function renderPaperList() {
   const list = document.getElementById("paperList");
   list.innerHTML = "";
   if (state.papers.length === 0) {
-    list.appendChild(el("div", { class: "empty-state", text: "Ничего не найдено по этому фильтру." }));
+    list.appendChild(el("div", { class: "empty-state", text: "Статей по фильтру нет." }));
     return;
   }
 
   for (const paper of state.papers) {
     const checkbox = el("input", {
       type: "checkbox",
-      title: "Выбрать для таблицы и экспорта",
+      title: "Включить в выборку экспорта",
       onClick: (ev) => {
         ev.stopPropagation();
         if (ev.target.checked) state.selectedIds.add(paper.id);
@@ -276,25 +202,26 @@ function renderPaperList() {
     });
     checkbox.checked = state.selectedIds.has(paper.id);
 
-    const card = el(
+    const item = el(
       "div",
       {
-        class: `paper-item ${paper.id === state.activePaperId ? "active" : ""}`,
-        onClick: () => selectPaper(paper.id),
+        class: `rail-item ${paper.id === state.activePaperId ? "active" : ""}`,
+        role: "option",
+        "aria-selected": paper.id === state.activePaperId ? "true" : "false",
+        onClick: async () => {
+          setView("library");
+          await selectPaper(paper.id);
+        },
       },
       [
-        el("div", { class: "paper-item-top" }, [
-          el("label", { class: "paper-item-check", onClick: (e) => e.stopPropagation() }, [
-            checkbox,
-            el("span", { text: paper.venue || paper.source_type }),
-          ]),
-          el("span", { class: "year-pill", text: String(paper.year || "n/a") }),
+        checkbox,
+        el("div", { class: "rail-item-body" }, [
+          el("div", { class: "rail-item-title", text: shortPaperName(paper.title), title: paper.title }),
+          el("div", { class: "rail-item-meta", text: `${paper.year || "n/a"}, ${paper.venue || paper.source_type}` }),
         ]),
-        el("div", { class: "paper-item-title", text: shortPaperName(paper.title) }),
-        el("p", { class: "paper-item-snippet", text: shortGist(paper.objective || paper.method, 92) }),
       ]
     );
-    list.appendChild(card);
+    list.appendChild(item);
   }
 }
 
@@ -311,29 +238,38 @@ async function selectPaper(paperId) {
   }
 }
 
-function renderInfoBox(label, value, variant = "") {
-  return el("div", { class: `info-box ${variant}`.trim() }, [
-    el("div", { class: "info-label", text: label }),
-    el("p", { class: "info-value", text: value || "Не указано" }),
-  ]);
-}
-
 function renderPaperDetail() {
   const panel = document.getElementById("paperDetail");
   panel.innerHTML = "";
   const p = state.activePaperDetail;
   if (!p) {
-    panel.appendChild(el("div", { class: "empty-state", text: "Выберите статью слева или загрузите новую на Главной." }));
+    panel.appendChild(el("div", { class: "empty-state", text: "Выберите статью слева или добавьте новую." }));
     return;
   }
 
-  const metaItems = [
-    el("span", { text: `${p.year || "год не указан"} · ${p.venue || "Preprint"}` }),
-    el("span", { text: `· ${p.authors || "Авторы не указаны"}` }),
-  ];
+  const topbar = el("div", { class: "doc-topbar" }, [
+    el("span", { text: `${p.year || "Год не указан"}, ${p.venue || "Preprint"}` }),
+    el("div", { class: "doc-topbar-actions" }, [
+      el("button", {
+        type: "button",
+        class: "btn-ghost",
+        text: "Редактировать",
+        onClick: () => openEditDialog(p),
+      }),
+      el("button", {
+        type: "button",
+        class: "btn-danger-ghost",
+        text: "Удалить",
+        onClick: () => deletePaper(p.id),
+      }),
+    ]),
+  ]);
+
+  const linkItems = [];
   if (p.url && /^https?:\/\//i.test(p.url)) {
-    metaItems.push(
+    linkItems.push(
       el("a", {
+        class: "doc-ext-link",
         href: p.url,
         target: "_blank",
         rel: "noopener noreferrer",
@@ -341,78 +277,92 @@ function renderPaperDetail() {
       })
     );
   }
+  for (const t of p.tags || []) {
+    linkItems.push(el("span", { class: "tag-inline", text: t }));
+  }
 
-  const header = el("div", { class: "detail-header" }, [
-    el("div", {}, [
-      el("h2", { class: "detail-title", text: p.title }),
-      el("div", { class: "detail-meta" }, metaItems),
-      el(
-        "div",
-        { class: "mini-tags" },
-        (p.tags || []).map((t) => el("span", { class: "mini-tag", text: `#${t}` }))
-      ),
-    ]),
-    el("div", { class: "detail-actions" }, [
-      el("button", {
-        type: "button",
-        class: "btn btn-secondary",
-        text: "Изменить",
-        onClick: () => openEditModal(p),
-      }),
-      el("button", {
-        type: "button",
-        class: "btn btn-danger",
-        text: "Удалить",
-        onClick: () => deletePaper(p.id),
-      }),
-    ]),
-  ]);
-
-  panel.appendChild(header);
+  panel.appendChild(topbar);
+  panel.appendChild(el("h1", { class: "doc-title", text: p.title }));
+  panel.appendChild(el("p", { class: "doc-authors", text: p.authors || "Авторы не указаны" }));
+  panel.appendChild(el("div", { class: "doc-links-row" }, linkItems));
 
   panel.appendChild(
-    el("div", { class: "summary-pair" }, [
-      renderInfoBox("Зачем делали (цель)", p.objective),
-      renderInfoBox("Как работает (метод)", p.method),
+    el("section", { class: "doc-section" }, [
+      el("h2", { text: "Зачем делали (цель)" }),
+      el("p", { class: "doc-prose", text: p.objective || "Не указано" }),
     ])
   );
 
   panel.appendChild(
-    el("div", { class: "facts-strip" }, [
-      renderInfoBox("На каких данных проверяли", p.datasets),
-      renderInfoBox("Главные цифры и метрики", p.metrics),
+    el("section", { class: "doc-section" }, [
+      el("h2", { text: "Как работает (метод и архитектура)" }),
+      el("p", { class: "doc-prose", text: p.method || "Не указано" }),
     ])
   );
 
   panel.appendChild(
-    el("div", { class: "summary-pair" }, [
-      renderInfoBox("Плюсы подхода", p.strengths, "positive"),
-      renderInfoBox("Минусы и ограничения", p.limitations, "caution"),
+    el("section", { class: "doc-section" }, [
+      el("div", { class: "doc-kv-grid" }, [
+        el("div", {}, [
+          el("h2", { text: "Датасеты и бенчмарки" }),
+          el("p", { class: "doc-prose", text: p.datasets || "Не указаны" }),
+        ]),
+        el("div", {}, [
+          el("h2", { text: "Ключевые цифры и метрики" }),
+          el("p", { class: "doc-prose", text: p.metrics || "Не указаны" }),
+        ]),
+      ]),
     ])
   );
+
+  panel.appendChild(
+    el("section", { class: "doc-section" }, [
+      el("div", { class: "doc-pros-cons" }, [
+        el("div", {}, [
+          el("h2", { class: "pro-heading", text: "+ Сильные стороны" }),
+          el("p", { class: "doc-prose", text: p.strengths || "Не указаны" }),
+        ]),
+        el("div", {}, [
+          el("h2", { class: "con-heading", text: "- Ограничения и риски" }),
+          el("p", { class: "doc-prose", text: p.limitations || "Не указаны" }),
+        ]),
+      ]),
+    ])
+  );
+
+  if (p.key_quotes && p.key_quotes.length > 0) {
+    panel.appendChild(
+      el("section", { class: "doc-section" }, [
+        el("h2", { text: "Цитаты из оригинала" }),
+        ...p.key_quotes.map((q) => el("blockquote", { class: "doc-quote", text: `"${q}"` })),
+      ])
+    );
+  }
 
   if (state.activeSimilar.length > 0) {
     panel.appendChild(
-      el("div", { class: "section-block" }, [
-        el("h3", { text: "Похожие статьи в вашей библиотеке" }),
+      el("section", { class: "doc-section" }, [
+        el("h2", { text: "Похожие статьи в библиотеке" }),
         el(
           "div",
-          { class: "similar-list" },
+          { class: "doc-similar-list" },
           state.activeSimilar.map((sim) =>
             el(
               "button",
               {
                 type: "button",
-                class: "similar-card",
+                class: "doc-similar-row",
                 onClick: () => selectPaper(sim.id),
               },
               [
-                el("span", { class: "sim-score", text: `${pct(sim.similarity)} сходства` }),
-                el("div", { class: "sim-title", text: `${shortPaperName(sim.title)} (${sim.year || "n/a"})` }),
-                el("div", {
-                  class: "matrix-sub",
-                  text: sim.shared_tags.length ? `Общие темы: ${sim.shared_tags.join(", ")}` : "Близки по тексту",
-                }),
+                el("span", {}, [
+                  el("span", { class: "doc-similar-title", text: shortPaperName(sim.title) }),
+                  el("span", {
+                    class: "doc-similar-meta",
+                    text: sim.shared_tags.length ? `(${sim.year || "n/a"}, ${sim.shared_tags.join(", ")})` : `(${sim.year || "n/a"})`,
+                  }),
+                ]),
+                el("span", { class: "doc-similar-pct", text: pct(sim.similarity) }),
               ]
             )
           )
@@ -421,44 +371,33 @@ function renderPaperDetail() {
     );
   }
 
-  if (p.key_quotes && p.key_quotes.length > 0) {
-    panel.appendChild(
-      el("div", { class: "section-block" }, [
-        el("h3", { text: "Ключевые цитаты из оригинала" }),
-        el(
-          "div",
-          { class: "quote-list" },
-          p.key_quotes.map((q) => el("blockquote", { class: "quote-item", text: `"${q}"` }))
-        ),
-      ])
-    );
-  }
-
-  const notesInput = el("textarea", { rows: "2", placeholder: "Напишите здесь вывод для своего обзора ВКР..." });
-  notesInput.value = p.notes || "";
+  const notesArea = el("textarea", { rows: "2", placeholder: "Запишите короткий вывод для своего обзора ВКР..." });
+  notesArea.value = p.notes || "";
   panel.appendChild(
-    el("div", { class: "section-block" }, [
-      el("h3", { text: "Моя заметка для обзора ВКР" }),
-      el("div", { class: "notes-row" }, [
-        notesInput,
-        el("button", {
-          type: "button",
-          class: "btn btn-secondary",
-          text: "Сохранить",
-          onClick: async () => {
-            try {
-              const res = await apiJson(`/api/papers/${p.id}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ notes: notesInput.value }),
-              });
-              state.activePaperDetail = res.paper;
-              showToast("Заметка сохранена.");
-            } catch (err) {
-              showToast(err.message, true);
-            }
-          },
-        }),
+    el("section", { class: "doc-section" }, [
+      el("h2", { text: "Личная заметка" }),
+      el("div", { class: "notes-editor" }, [
+        notesArea,
+        el("div", { class: "notes-editor-foot" }, [
+          el("button", {
+            type: "button",
+            class: "btn-ghost",
+            text: "Сохранить заметку",
+            onClick: async () => {
+              try {
+                const res = await apiJson(`/api/papers/${p.id}`, {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ notes: notesArea.value }),
+                });
+                state.activePaperDetail = res.paper;
+                showToast("Заметка сохранена.");
+              } catch (err) {
+                showToast(err.message, true);
+              }
+            },
+          }),
+        ]),
       ]),
     ])
   );
@@ -478,17 +417,7 @@ async function deletePaper(paperId) {
   }
 }
 
-/* ==================== MATRIX VIEW ==================== */
-function renderMatrixTagOptions() {
-  const sel = document.getElementById("matrixTagSelect");
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">Все темы</option>';
-  for (const item of state.tags) {
-    sel.appendChild(el("option", { value: item.tag, text: `${item.tag} (${item.count})` }));
-  }
-  sel.value = prev;
-}
-
+/* ==================== MATRIX ==================== */
 async function renderMatrix() {
   const q = document.getElementById("matrixSearch").value.trim();
   const tag = document.getElementById("matrixTagSelect").value;
@@ -511,9 +440,7 @@ async function renderMatrix() {
   const tbody = document.getElementById("matrixBody");
   tbody.innerHTML = "";
   if (rows.length === 0) {
-    tbody.appendChild(
-      el("tr", {}, el("td", { colspan: "8", class: "empty-state", text: "Нет статей для отображения." }))
-    );
+    tbody.appendChild(el("tr", {}, el("td", { colspan: "8", class: "empty-state", text: "Нет статей по этому фильтру." })));
     return;
   }
 
@@ -524,36 +451,38 @@ async function renderMatrix() {
         if (ev.target.checked) state.selectedIds.add(row.id);
         else state.selectedIds.delete(row.id);
         updateSelectionBadges();
+        renderPaperList();
       },
     });
     check.checked = state.selectedIds.has(row.id);
 
-    const tr = el("tr", {}, [
-      el("td", { class: "col-check" }, check),
-      el("td", {}, [
-        el("button", {
-          type: "button",
-          class: "matrix-title-btn",
-          text: shortPaperName(row.title),
-          onClick: async () => {
-            setView("library");
-            await selectPaper(row.id);
-          },
-        }),
-        el("div", { class: "matrix-sub", text: row.venue || "Preprint" }),
-      ]),
-      el("td", { text: String(row.year || "n/a") }),
-      el("td", {}, el("div", { class: "cell-clamp", text: row.objective })),
-      el("td", {}, el("div", { class: "cell-clamp", text: row.method })),
-      el("td", {}, el("div", { class: "cell-clamp", text: row.datasets })),
-      el("td", {}, el("div", { class: "cell-clamp", text: row.metrics })),
-      el("td", {}, el("div", { class: "cell-clamp", text: row.limitations })),
-    ]);
-    tbody.appendChild(tr);
+    tbody.appendChild(
+      el("tr", {}, [
+        el("td", { class: "col-check" }, check),
+        el("td", {}, [
+          el("button", {
+            type: "button",
+            class: "table-link",
+            text: shortPaperName(row.title),
+            onClick: async () => {
+              setView("library");
+              await selectPaper(row.id);
+            },
+          }),
+          el("div", { class: "table-sub", text: row.venue || "Preprint" }),
+        ]),
+        el("td", { text: String(row.year || "n/a") }),
+        el("td", {}, el("div", { class: "cell-clamp", text: row.objective })),
+        el("td", {}, el("div", { class: "cell-clamp", text: row.method })),
+        el("td", {}, el("div", { class: "cell-clamp", text: row.datasets })),
+        el("td", {}, el("div", { class: "cell-clamp", text: row.metrics })),
+        el("td", {}, el("div", { class: "cell-clamp", text: row.limitations })),
+      ])
+    );
   }
 }
 
-/* ==================== GRAPH VIEW ==================== */
+/* ==================== GRAPH ==================== */
 async function loadAndRenderGraph() {
   const data = await apiJson(`/api/graph?threshold=${state.graphThreshold}`);
   state.graphData = data;
@@ -570,29 +499,23 @@ async function loadAndRenderGraph() {
   drawGraph();
   renderGraphInspector();
   document.getElementById("graphStatsBar").textContent =
-    `Статей на карте: ${data.summary.nodes_count} · Найденных связей: ${data.summary.edges_count} · Макс. сходство: ${pct(data.summary.max_similarity)}`;
+    `Статей: ${data.summary.nodes_count}, связей: ${data.summary.edges_count}, максимальное сходство: ${pct(data.summary.max_similarity)}`;
 }
 
 function layoutGraphNodes(nodes, edges) {
-  const width = 920;
-  const height = 520;
+  const width = 860;
+  const height = 500;
   const cx = width / 2;
-  const cy = height / 2 - 10;
-  const rx = 310;
-  const ry = 180;
+  const cy = height / 2 - 8;
+  const rx = 290;
+  const ry = 172;
 
   const ordered = [...nodes].sort((a, b) =>
     `${a.primary_tag}:${a.year || 0}`.localeCompare(`${b.primary_tag}:${b.year || 0}`)
   );
   const positioned = ordered.map((n, idx) => {
     const angle = (2 * Math.PI * idx) / Math.max(1, ordered.length) - Math.PI / 2;
-    return {
-      ...n,
-      x: cx + rx * Math.cos(angle),
-      y: cy + ry * Math.sin(angle),
-      vx: 0,
-      vy: 0,
-    };
+    return { ...n, x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle), vx: 0, vy: 0 };
   });
 
   const byId = new Map(positioned.map((n) => [n.id, n]));
@@ -604,13 +527,11 @@ function layoutGraphNodes(nodes, edges) {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const repulse = 38000 / (dist * dist);
-        const fx = (dx / dist) * repulse;
-        const fy = (dy / dist) * repulse;
-        a.vx -= fx;
-        a.vy -= fy;
-        b.vx += fx;
-        b.vy += fy;
+        const repulse = 35000 / (dist * dist);
+        a.vx -= (dx / dist) * repulse;
+        a.vy -= (dy / dist) * repulse;
+        b.vx += (dx / dist) * repulse;
+        b.vy += (dy / dist) * repulse;
       }
     }
     for (const edge of edges) {
@@ -620,20 +541,18 @@ function layoutGraphNodes(nodes, edges) {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const ideal = 290 - Math.min(edge.similarity, 0.5) * 130;
+      const ideal = 275 - Math.min(edge.similarity, 0.5) * 125;
       const spring = (dist - ideal) * 0.008;
-      const fx = (dx / dist) * spring;
-      const fy = (dy / dist) * spring;
-      a.vx += fx;
-      a.vy += fy;
-      b.vx -= fx;
-      b.vy -= fy;
+      a.vx += (dx / dist) * spring;
+      a.vy += (dy / dist) * spring;
+      b.vx -= (dx / dist) * spring;
+      b.vy -= (dy / dist) * spring;
     }
     for (const n of positioned) {
       n.vx += (cx - n.x) * 0.0025;
       n.vy += (cy - n.y) * 0.004;
-      n.x = Math.max(130, Math.min(width - 130, n.x + n.vx * 0.22));
-      n.y = Math.max(60, Math.min(height - 78, n.y + n.vy * 0.22));
+      n.x = Math.max(120, Math.min(width - 120, n.x + n.vx * 0.22));
+      n.y = Math.max(58, Math.min(height - 76, n.y + n.vy * 0.22));
       n.vx *= 0.65;
       n.vy *= 0.65;
     }
@@ -643,9 +562,7 @@ function layoutGraphNodes(nodes, edges) {
 
 function svgEl(tag, attrs = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    node.setAttribute(k, String(v));
-  }
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
   return node;
 }
 
@@ -661,132 +578,119 @@ function drawGraph() {
     const a = byId.get(edge.source);
     const b = byId.get(edge.target);
     if (!a || !b) continue;
-    const isHighlighted =
-      edge.source === state.graphSelectedNodeId || edge.target === state.graphSelectedNodeId;
-    const strokeWidth = Math.max(1.8, Math.min(6, 1.2 + edge.similarity * 13));
+    const active = edge.source === state.graphSelectedNodeId || edge.target === state.graphSelectedNodeId;
+    const width = Math.max(1.5, Math.min(5.5, 1.1 + edge.similarity * 12));
+
     svg.appendChild(
       svgEl("line", {
         x1: a.x,
         y1: a.y,
         x2: b.x,
         y2: b.y,
-        stroke: isHighlighted ? "#0f6b53" : "#bccdc5",
-        "stroke-opacity": isHighlighted ? "0.9" : "0.7",
-        "stroke-width": strokeWidth.toFixed(1),
+        stroke: active ? "#146c52" : "#cfd4d0",
+        "stroke-width": width.toFixed(1),
       })
     );
+
     let mx = (a.x + b.x) / 2;
     let my = (a.y + b.y) / 2;
     for (const prev of placedPills) {
-      if (Math.hypot(mx - prev.x, my - prev.y) < 36) {
+      if (Math.hypot(mx - prev.x, my - prev.y) < 34) {
         mx = a.x + (b.x - a.x) * 0.34;
         my = a.y + (b.y - a.y) * 0.34;
       }
     }
     placedPills.push({ x: mx, y: my });
 
-    const textVal = pct(edge.similarity);
     svg.appendChild(
       svgEl("rect", {
-        x: mx - 20,
-        y: my - 10,
-        width: 40,
-        height: 19,
-        rx: 6,
-        fill: isHighlighted ? "#e8f5ef" : "#ffffff",
-        stroke: isHighlighted ? "#0f6b53" : "#d4dfd9",
+        x: mx - 19,
+        y: my - 9,
+        width: 38,
+        height: 18,
+        rx: 5,
+        fill: active ? "#ebf5f1" : "#ffffff",
+        stroke: active ? "#146c52" : "#dcded9",
         "stroke-width": "1",
       })
     );
-    const label = svgEl("text", {
+    const lbl = svgEl("text", {
       x: mx,
       y: my + 3.5,
       "text-anchor": "middle",
-      fill: isHighlighted ? "#0f6b53" : "#566860",
-      "font-size": "11",
+      fill: active ? "#146c52" : "#5c5f5c",
+      "font-size": "10.5",
       "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
-      "font-weight": isHighlighted ? "700" : "600",
+      "font-weight": active ? "700" : "500",
     });
-    label.textContent = textVal;
-    svg.appendChild(label);
+    lbl.textContent = pct(edge.similarity);
+    svg.appendChild(lbl);
   }
 
   for (const n of nodes) {
     const isSelected = n.id === state.graphSelectedNodeId;
-    const color = tagColor(n.primary_tag);
-    const group = svgEl("g", { style: "cursor: grab;" });
+    const color = nodeColor(n.primary_tag);
+    const g = svgEl("g", { style: "cursor: grab;" });
 
     if (isSelected) {
-      group.appendChild(
+      g.appendChild(
         svgEl("circle", {
           cx: n.x,
           cy: n.y,
-          r: 32,
+          r: 30,
           fill: "none",
           stroke: color,
-          "stroke-opacity": "0.26",
-          "stroke-width": "6",
+          "stroke-opacity": "0.25",
+          "stroke-width": "5",
         })
       );
     }
-
-    group.appendChild(
-      svgEl("circle", {
-        cx: n.x,
-        cy: n.y,
-        r: 24,
-        fill: color,
-        stroke: "#ffffff",
-        "stroke-width": "3",
-      })
-    );
-
-    const yearText = svgEl("text", {
+    g.appendChild(svgEl("circle", { cx: n.x, cy: n.y, r: 22, fill: color, stroke: "#ffffff", "stroke-width": "2.5" }));
+    const yearLbl = svgEl("text", {
       x: n.x,
       y: n.y + 4,
       "text-anchor": "middle",
       fill: "#ffffff",
-      "font-size": "12",
+      "font-size": "11.5",
       "font-weight": "700",
     });
-    yearText.textContent = n.year ? String(n.year) : "PDF";
-    group.appendChild(yearText);
+    yearLbl.textContent = n.year ? String(n.year) : "PDF";
+    g.appendChild(yearLbl);
 
-    const boxWidth = Math.max(118, Math.min(210, n.short_title.length * 7.2 + 24));
-    group.appendChild(
+    const w = Math.max(110, Math.min(200, n.short_title.length * 7 + 22));
+    g.appendChild(
       svgEl("rect", {
-        x: n.x - boxWidth / 2,
-        y: n.y + 30,
-        width: boxWidth,
-        height: 23,
-        rx: 7,
-        fill: "rgba(255,255,255,0.96)",
-        stroke: isSelected ? color : "#dbe3de",
-        "stroke-width": isSelected ? "1.6" : "1",
+        x: n.x - w / 2,
+        y: n.y + 28,
+        width: w,
+        height: 22,
+        rx: 5,
+        fill: "#ffffff",
+        stroke: isSelected ? color : "#e0e2dd",
+        "stroke-width": isSelected ? "1.5" : "1",
       })
     );
-    const caption = svgEl("text", {
+    const cap = svgEl("text", {
       x: n.x,
-      y: n.y + 45,
+      y: n.y + 42.5,
       "text-anchor": "middle",
-      fill: "#13221c",
-      "font-size": "11.8",
-      "font-weight": isSelected ? "700" : "600",
+      fill: "#171817",
+      "font-size": "11.5",
+      "font-weight": isSelected ? "700" : "500",
     });
-    caption.textContent = n.short_title;
-    group.appendChild(caption);
+    cap.textContent = n.short_title;
+    g.appendChild(cap);
 
-    group.addEventListener("pointerdown", (ev) => {
+    g.addEventListener("pointerdown", (ev) => {
       state.graphSelectedNodeId = n.id;
       drawGraph();
       renderGraphInspector();
       const rect = svg.getBoundingClientRect();
-      const scaleX = 920 / rect.width;
-      const scaleY = 520 / rect.height;
-
-      const onMove = (moveEv) => {
-        n.x = Math.max(95, Math.min(825, (moveEv.clientX - rect.left) * scaleX));
-        n.y = Math.max(45, Math.min(455, (moveEv.clientY - rect.top) * scaleY));
+      const sx = 860 / rect.width;
+      const sy = 500 / rect.height;
+      const onMove = (m) => {
+        n.x = Math.max(90, Math.min(770, (m.clientX - rect.left) * sx));
+        n.y = Math.max(45, Math.min(435, (m.clientY - rect.top) * sy));
         drawGraph();
       };
       const onUp = () => {
@@ -798,7 +702,7 @@ function drawGraph() {
       ev.preventDefault();
     });
 
-    svg.appendChild(group);
+    svg.appendChild(g);
   }
 }
 
@@ -806,32 +710,20 @@ function renderGraphInspector() {
   const box = document.getElementById("graphInspector");
   box.innerHTML = "";
   const node = state.graphNodes.find((n) => n.id === state.graphSelectedNodeId);
-  if (!node) {
-    box.appendChild(el("h3", { text: "Выберите статью на карте" }));
-    box.appendChild(el("p", { class: "subtext", text: "Нажмите на любой кружок слева." }));
-    return;
-  }
+  if (!node) return;
 
   const edges = ((state.graphData && state.graphData.edges) || []).filter(
     (e) => e.source === node.id || e.target === node.id
   );
   const byId = new Map(state.graphNodes.map((n) => [n.id, n]));
 
-  box.appendChild(el("h3", { text: node.title }));
-  box.appendChild(el("p", { class: "subtext", text: `${node.year || "n/a"} · ${node.venue || "Preprint"}` }));
-  box.appendChild(
-    el(
-      "div",
-      { class: "mini-tags", style: "margin: 10px 0 14px;" },
-      (node.tags || []).map((t) => el("span", { class: "mini-tag", text: `#${t}` }))
-    )
-  );
+  box.appendChild(el("h3", { class: "inspector-title", text: node.title }));
+  box.appendChild(el("p", { class: "inspector-meta", text: `${node.year || "n/a"}, ${node.venue || "Preprint"}` }));
   box.appendChild(
     el("button", {
       type: "button",
-      class: "btn btn-soft",
-      style: "width:100%; margin-bottom:16px;",
-      text: "Открыть полный разбор",
+      class: "btn-ghost",
+      text: "Открыть статью",
       onClick: async () => {
         setView("library");
         await selectPaper(node.id);
@@ -839,40 +731,32 @@ function renderGraphInspector() {
     })
   );
 
-  box.appendChild(el("h3", { text: `Похожие работы (${edges.length})` }));
+  const listWrap = el("div", { class: "inspector-list" }, [el("h2", { text: `Связанные работы (${edges.length})` })]);
   if (edges.length === 0) {
-    box.appendChild(el("p", { class: "subtext", text: "Сдвиньте ползунок порога влево, чтобы увидеть слабые связи." }));
-    return;
+    listWrap.appendChild(el("p", { class: "view-sub", text: "Уменьшите порог, чтобы увидеть слабые связи." }));
+  } else {
+    for (const e of edges) {
+      const other = byId.get(e.source === node.id ? e.target : e.source);
+      if (!other) continue;
+      listWrap.appendChild(
+        el("div", { class: "inspector-edge" }, [
+          el("div", {}, [
+            el("div", { style: "font-weight:560;", text: other.short_title }),
+            el("div", {
+              class: "table-sub",
+              text: e.shared_tags.length ? e.shared_tags.join(", ") : "лексическое сходство",
+            }),
+          ]),
+          el("span", { class: "doc-similar-pct", text: pct(e.similarity) }),
+        ])
+      );
+    }
   }
-  for (const e of edges) {
-    const otherId = e.source === node.id ? e.target : e.source;
-    const other = byId.get(otherId);
-    if (!other) continue;
-    box.appendChild(
-      el("div", { class: "edge-row" }, [
-        el("div", {}, [
-          el("div", { style: "font-weight:650;", text: other.short_title }),
-          el("div", {
-            class: "matrix-sub",
-            text: e.shared_tags.length ? `Общие темы: ${e.shared_tags.join(", ")}` : "Сходство по тексту (TF-IDF)",
-          }),
-        ]),
-        el("span", { class: "sim-score", text: pct(e.similarity) }),
-      ])
-    );
-  }
+  box.appendChild(listWrap);
 }
 
-/* ==================== MODALS ==================== */
-function openModal(id) {
-  document.getElementById(id).classList.remove("hidden");
-}
-
-function closeModal(id) {
-  document.getElementById(id).classList.add("hidden");
-}
-
-async function openExportModal() {
+/* ==================== DIALOGS ==================== */
+async function openExportDialog() {
   const ids = Array.from(state.selectedIds);
   const qs = ids.length ? `?ids=${ids.join(",")}&download=false` : "?download=false";
   const downloadQs = ids.length ? `?ids=${ids.join(",")}&download=true` : "?download=true";
@@ -884,15 +768,15 @@ async function openExportModal() {
     document.getElementById("exportPreview").textContent = md;
     document.getElementById("downloadExportLink").href = `/api/export/markdown${downloadQs}`;
     document.getElementById("exportScopeHint").textContent = ids.length
-      ? `Выбрано статей: ${ids.length}. Сводные выводы сверху, ниже сравнительная таблица и карточки со ссылками.`
-      : `Экспорт всей библиотеки (${state.papers.length} ст.). Можно выбрать часть статей галочками.`;
-    openModal("exportModal");
+      ? `Выбрано статей: ${ids.length}. Сводные выводы сверху, далее таблица и карточки со ссылками.`
+      : `Вся библиотека (${state.papers.length} ст.). Можно выбрать часть статей галочками слева.`;
+    document.getElementById("exportDialog").showModal();
   } catch (err) {
     showToast(`Не удалось собрать обзор: ${err.message}`, true);
   }
 }
 
-function openEditModal(paper) {
+function openEditDialog(paper) {
   const form = document.getElementById("editForm");
   form.elements.id.value = paper.id;
   form.elements.title.value = paper.title || "";
@@ -908,7 +792,15 @@ function openEditModal(paper) {
   form.elements.limitations.value = paper.limitations || "";
   form.elements.tags.value = (paper.tags || []).join(", ");
   form.elements.notes.value = paper.notes || "";
-  openModal("editModal");
+  document.getElementById("editDialog").showModal();
+}
+
+function switchUploadTab(mode) {
+  const isPdf = mode === "pdf";
+  document.getElementById("tabUploadPdf").classList.toggle("active", isPdf);
+  document.getElementById("tabPasteText").classList.toggle("active", !isPdf);
+  document.getElementById("pdfForm").classList.toggle("hidden", !isPdf);
+  document.getElementById("textForm").classList.toggle("hidden", isPdf);
 }
 
 function fillDemoTextForm() {
@@ -923,33 +815,23 @@ function fillDemoTextForm() {
     "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit task performance. QLoRA backpropagates gradients through a frozen 4-bit quantized pretrained language model into Low Rank Adapters (LoRA). Our innovations include 4-bit NormalFloat (NF4), Double Quantization, and Paged Optimizers. On MMLU and Vicuna benchmarks, Guanaco models achieve 99.3% Accuracy relative to ChatGPT while requiring only 24 hours of finetuning on a single GPU. However, 4-bit dequantization introduces slight training throughput overhead compared to unquantized LoRA.";
 }
 
-function switchUploadTab(mode) {
-  const isPdf = mode === "pdf";
-  document.getElementById("tabUploadPdf").classList.toggle("active", isPdf);
-  document.getElementById("tabPasteText").classList.toggle("active", !isPdf);
-  document.getElementById("pdfForm").classList.toggle("hidden", !isPdf);
-  document.getElementById("textForm").classList.toggle("hidden", isPdf);
-}
-
 function bindEvents() {
-  document.getElementById("brandHomeBtn").addEventListener("click", () => setView("home"));
+  document.getElementById("openAddBtn").addEventListener("click", () => setView("add"));
 
-  for (const btn of document.querySelectorAll(".nav-tab")) {
+  for (const btn of document.querySelectorAll(".rail-tab")) {
     btn.addEventListener("click", () => setView(btn.dataset.view));
   }
-
-  for (const btn of document.querySelectorAll("[data-jump-view]")) {
-    btn.addEventListener("click", () => setView(btn.dataset.jumpView));
-  }
-
-  document.getElementById("tabUploadPdf").addEventListener("click", () => switchUploadTab("pdf"));
-  document.getElementById("tabPasteText").addEventListener("click", () => switchUploadTab("text"));
 
   let searchTimer = null;
   document.getElementById("searchInput").addEventListener("input", (ev) => {
     state.searchQuery = ev.target.value.trim();
     window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(() => loadPapers(), 180);
+    searchTimer = window.setTimeout(() => loadPapers(), 160);
+  });
+
+  document.getElementById("tagFilterSelect").addEventListener("change", (ev) => {
+    state.activeTag = ev.target.value;
+    loadPapers();
   });
 
   document.getElementById("clearSelectionBtn").addEventListener("click", () => {
@@ -959,23 +841,21 @@ function bindEvents() {
     if (state.view === "matrix") renderMatrix();
   });
 
-  document.getElementById("openExportBtn").addEventListener("click", openExportModal);
-  document.getElementById("matrixExportBtn").addEventListener("click", openExportModal);
-
+  document.getElementById("openExportBtn").addEventListener("click", openExportDialog);
   document.getElementById("copyExportBtn").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(state.exportMarkdown);
-      showToast("Текст обзора скопирован в буфер обмена.");
+      showToast("Markdown скопирован.");
     } catch {
       showToast("Не удалось скопировать; используйте кнопку скачивания.", true);
     }
   });
 
-  for (const btn of document.querySelectorAll("[data-close-modal]")) {
-    btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+  for (const btn of document.querySelectorAll("[data-close-dialog]")) {
+    btn.addEventListener("click", () => document.getElementById(btn.dataset.closeDialog).close());
   }
 
-  /* Matrix controls */
+  /* Matrix */
   document.getElementById("matrixSearch").addEventListener("input", renderMatrix);
   document.getElementById("matrixTagSelect").addEventListener("change", renderMatrix);
   document.getElementById("matrixSortSelect").addEventListener("change", renderMatrix);
@@ -986,10 +866,11 @@ function bindEvents() {
       else state.selectedIds.delete(p.id);
     }
     updateSelectionBadges();
+    renderPaperList();
     renderMatrix();
   });
 
-  /* Graph controls */
+  /* Graph */
   document.getElementById("thresholdSlider").addEventListener("input", (ev) => {
     state.graphThreshold = parseFloat(ev.target.value);
     document.getElementById("thresholdVal").textContent = pct(state.graphThreshold);
@@ -997,14 +878,23 @@ function bindEvents() {
   });
   document.getElementById("resetGraphBtn").addEventListener("click", loadAndRenderGraph);
 
-  /* PDF form */
+  /* Upload tabs & forms */
+  document.getElementById("tabUploadPdf").addEventListener("click", () => switchUploadTab("pdf"));
+  document.getElementById("tabPasteText").addEventListener("click", () => switchUploadTab("text"));
+  document.getElementById("fillDemoTextBtn").addEventListener("click", fillDemoTextForm);
+  document.getElementById("quickDemoBtn").addEventListener("click", () => {
+    switchUploadTab("text");
+    fillDemoTextForm();
+    document.getElementById("textForm").requestSubmit();
+  });
+
   const pdfInput = document.getElementById("pdfFileInput");
   const dropzone = document.getElementById("pdfDropzone");
   pdfInput.addEventListener("change", () => {
     const file = pdfInput.files[0];
     document.getElementById("pdfFileLabel").textContent = file
       ? `Выбран файл: ${file.name} (${(file.size / 1024).toFixed(1)} КБ)`
-      : "Перетащите PDF-статью сюда или нажмите, чтобы выбрать файл";
+      : "Перетащите PDF сюда или нажмите для выбора";
   });
   dropzone.addEventListener("dragover", (ev) => {
     ev.preventDefault();
@@ -1028,35 +918,22 @@ function bindEvents() {
     try {
       const res = await apiJson("/api/papers/upload-pdf", { method: "POST", body: fd });
       form.reset();
-      document.getElementById("pdfFileLabel").textContent =
-        "Перетащите PDF-статью сюда или нажмите, чтобы выбрать файл";
+      document.getElementById("pdfFileLabel").textContent = "Перетащите PDF сюда или нажмите для выбора";
       await loadHealth();
       await loadTags();
       await loadPapers();
       await selectPaper(res.paper.id);
       setView("library");
-      showToast(`Готово: PDF (${res.pdf_pages} стр.) разобран за ${res.duration_ms} мс.`);
+      showToast(`PDF (${res.pdf_pages} стр.) разобран за ${res.duration_ms} мс.`);
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  /* 1-click live demo parse right from Home */
-  document.getElementById("quickDemoBtn").addEventListener("click", async () => {
-    switchUploadTab("text");
-    fillDemoTextForm();
-    document.getElementById("textForm").requestSubmit();
-  });
-
-  document.getElementById("fillDemoTextBtn").addEventListener("click", fillDemoTextForm);
-
   document.getElementById("textForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const form = ev.target;
-    const rawTags = form.elements.tags.value
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const rawTags = form.elements.tags.value.split(",").map((t) => t.trim()).filter(Boolean);
     const payload = {
       title: form.elements.title.value.trim(),
       authors: form.elements.authors.value.trim(),
@@ -1079,13 +956,12 @@ function bindEvents() {
       await loadPapers();
       await selectPaper(res.paper.id);
       setView("library");
-      showToast(`Готово: статья разобрана за ${res.duration_ms} мс и добавлена в библиотеку.`);
+      showToast(`Статья добавлена за ${res.duration_ms} мс.`);
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  /* Edit form */
   document.getElementById("editForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const form = ev.target;
@@ -1102,10 +978,7 @@ function bindEvents() {
       metrics: form.elements.metrics.value.trim(),
       strengths: form.elements.strengths.value.trim(),
       limitations: form.elements.limitations.value.trim(),
-      tags: form.elements.tags.value
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: form.elements.tags.value.split(",").map((t) => t.trim()).filter(Boolean),
       notes: form.elements.notes.value.trim(),
     };
     try {
@@ -1115,10 +988,10 @@ function bindEvents() {
         body: JSON.stringify(payload),
       });
       state.activePaperDetail = res.paper;
-      closeModal("editModal");
+      document.getElementById("editDialog").close();
       await loadTags();
       await loadPapers();
-      showToast("Карточка обновлена.");
+      showToast("Изменения сохранены.");
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1128,7 +1001,7 @@ function bindEvents() {
 async function init() {
   bindEvents();
   const params = new URLSearchParams(window.location.search);
-  const initialView = params.get("view") || "home";
+  const initialView = params.get("view") || "library";
   const initialPaper = params.get("paper") ? parseInt(params.get("paper"), 10) : null;
 
   await loadHealth();
