@@ -291,15 +291,15 @@
 
   <div class="kpi-strip">
     <div class="kpi">
-      <div class="kpi-val">4.7 мс</div>
+      <div class="kpi-val">6.5 мс</div>
       <div class="kpi-lbl">Парсинг PDF + авторазбор</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val">131.7 МБ</div>
+      <div class="kpi-val">131.6 МБ</div>
       <div class="kpi-lbl">Память RSS на Apple M1</div>
     </div>
     <div class="kpi">
-      <div class="kpi-val">2.5 мс</div>
+      <div class="kpi-val">2.4 мс</div>
       <div class="kpi-lbl">Построение TF-IDF графа</div>
     </div>
     <div class="kpi">
@@ -525,10 +525,10 @@
       <tr><th>Сценарий</th><th>Замер</th><th>Комментарий</th></tr>
     </thead>
     <tbody>
-      <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>1137 мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
-      <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>131.7 МБ / 426.3 КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
-      <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>6.28 / 4.73 мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
-      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>2.51 / 1.09 мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.1 КБ (6 статей)</td></tr>
+      <tr><td>Холодный старт FastAPI + сидинг 6 статей</td><td><strong>1017 мс</strong></td><td>Время от запуска <code>uvicorn</code> до первого <code>200 OK</code> на <code>/api/health</code></td></tr>
+      <tr><td>Память процесса (RSS) / размер SQLite (+WAL)</td><td><strong>131.6 МБ / 426.3 КБ</strong></td><td>1.6% от 8 GB RAM (включая <code>scikit-learn</code> и <code>numpy</code>)</td></tr>
+      <tr><td>Разбор текста / загрузка и парсинг PDF</td><td><strong>7.33 / 6.46 мс</strong></td><td>Полный HTTP-цикл: проверка PDF, парсинг <code>pypdf</code>, запись в БД</td></tr>
+      <tr><td>Граф TF-IDF / экспорт <code>sources_review.md</code></td><td><strong>2.43 / 1.12 мс</strong></td><td>Среднее по 10 запросам; итоговый обзор 18.1 КБ (6 статей)</td></tr>
     </tbody>
   </table>
 

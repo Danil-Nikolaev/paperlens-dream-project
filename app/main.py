@@ -298,6 +298,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "method": p["method"],
                 "datasets": p["datasets"],
                 "metrics": p["metrics"],
+                "strengths": p["strengths"],
                 "limitations": p["limitations"],
                 "tags": p["tags"],
                 "extractor_mode": p["extractor_mode"],

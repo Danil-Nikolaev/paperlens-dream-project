@@ -103,10 +103,10 @@
           <header class="view-header">
             <div>
               <h1>Таблица сравнения</h1>
-              <p class="view-sub">Отметьте нужные работы галочками, чтобы выгрузить только их в обзор литературы.</p>
+              <p class="view-sub">Сравнивайте работы по нужным аспектам. Отметьте галочками статьи, чтобы выгрузить только их в обзор литературы.</p>
             </div>
             <div class="view-controls">
-              <input id="matrixSearch" type="search" placeholder="Фильтр..." aria-label="Фильтр таблицы">
+              <input id="matrixSearch" type="search" placeholder="Поиск по таблице..." aria-label="Фильтр таблицы">
               <select id="matrixTagSelect" aria-label="Тема">
                 <option value="">Все темы</option>
               </select>
@@ -115,27 +115,28 @@
                 <option value="year_asc">Сначала ранние</option>
                 <option value="title_asc">По алфавиту</option>
               </select>
-              <label class="inline-check">
-                <input type="checkbox" id="matrixSelectedOnly">
-                <span>Отмеченные (<span id="matrixSelectedCount">0</span>)</span>
-              </label>
             </div>
           </header>
 
+          <div class="matrix-subbar">
+            <div class="seg-tabs matrix-lenses" role="tablist" aria-label="Режим сравнения">
+              <button type="button" class="seg-tab active" data-matrix-lens="all">Все аспекты</button>
+              <button type="button" class="seg-tab" data-matrix-lens="results">Метод и цифры</button>
+              <button type="button" class="seg-tab" data-matrix-lens="tradeoffs">Плюсы и минусы</button>
+            </div>
+
+            <div class="matrix-subbar-right">
+              <label class="inline-check">
+                <input type="checkbox" id="matrixSelectedOnly">
+                <span>Только отмеченные (<span id="matrixSelectedCount">0</span>)</span>
+              </label>
+              <span id="matrixSummaryMeta" class="matrix-meta-count"></span>
+            </div>
+          </div>
+
           <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th class="col-check"><input type="checkbox" id="matrixSelectAll" aria-label="Выбрать все"></th>
-                  <th>Статья</th>
-                  <th>Год</th>
-                  <th>Цель</th>
-                  <th>Метод</th>
-                  <th>Датасеты</th>
-                  <th>Метрики</th>
-                  <th>Ограничения</th>
-                </tr>
-              </thead>
+            <table class="data-table matrix-v2">
+              <thead id="matrixHead"></thead>
               <tbody id="matrixBody"></tbody>
             </table>
           </div>

@@ -15,6 +15,7 @@ const state = {
   graphNodes: [],
   graphSelectedNodeId: null,
   graphThreshold: 0.06,
+  matrixLens: "all",
   exportMarkdown: "",
 };
 
@@ -503,11 +504,28 @@ async function deletePaper(paperId) {
 }
 
 /* ==================== MATRIX ==================== */
+function renderDatasetChips(datasetsText) {
+  const raw = String(datasetsText || "").trim();
+  if (!raw || raw.toLowerCase().startsWith("не выделен")) {
+    return el("span", { class: "table-sub", text: raw || "Не указаны" });
+  }
+  const items = raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return el(
+    "div",
+    { class: "cell-datasets" },
+    items.slice(0, 6).map((ds) => el("span", { class: "dataset-chip", text: ds }))
+  );
+}
+
 async function renderMatrix() {
   const q = document.getElementById("matrixSearch").value.trim();
   const tag = document.getElementById("matrixTagSelect").value;
   const sortMode = document.getElementById("matrixSortSelect").value;
   const selectedOnly = document.getElementById("matrixSelectedOnly").checked;
+  const lens = state.matrixLens || "all";
 
   const params = new URLSearchParams();
   if (q) params.set("q", q);
@@ -522,14 +540,61 @@ async function renderMatrix() {
   else if (sortMode === "title_asc") rows.sort((a, b) => a.title.localeCompare(b.title));
   else rows.sort((a, b) => (b.year || 0) - (a.year || 0));
 
+  const years = rows.map((r) => r.year).filter(Boolean);
+  const yearSpan = years.length ? ` · ${Math.min(...years)}-${Math.max(...years)}` : "";
+  document.getElementById("matrixSummaryMeta").textContent = `Показано: ${rows.length}${yearSpan}`;
+
+  // Build header dynamically for the active comparison lens
+  const thead = document.getElementById("matrixHead");
+  thead.innerHTML = "";
+  const allVisibleSelected = rows.length > 0 && rows.every((r) => state.selectedIds.has(r.id));
+  const selectAllBox = el("input", {
+    type: "checkbox",
+    "aria-label": "Выбрать все видимые статьи",
+    onChange: (ev) => {
+      for (const r of rows) {
+        if (ev.target.checked) state.selectedIds.add(r.id);
+        else state.selectedIds.delete(r.id);
+      }
+      updateSelectionBadges();
+      renderCatalog();
+      renderMatrix();
+    },
+  });
+  selectAllBox.checked = allVisibleSelected;
+
+  const headerCells = [el("th", { class: "col-check" }, selectAllBox), el("th", { class: "matrix-col-paper", text: "Статья" })];
+  if (lens === "results") {
+    headerCells.push(
+      el("th", { style: "width:34%;", text: "Метод и архитектура" }),
+      el("th", { style: "width:24%;", text: "Ключевые цифры" }),
+      el("th", { style: "width:20%;", text: "Датасеты" })
+    );
+  } else if (lens === "tradeoffs") {
+    headerCells.push(
+      el("th", { style: "width:39%; color: var(--accent);", text: "+ Сильные стороны" }),
+      el("th", { style: "width:39%; color: var(--caution);", text: "- Ограничения и риски" })
+    );
+  } else {
+    headerCells.push(
+      el("th", { style: "width:29%;", text: "Задача и метод" }),
+      el("th", { style: "width:26%;", text: "Цифры и датасеты" }),
+      el("th", { style: "width:23%;", text: "Главное ограничение" })
+    );
+  }
+  thead.appendChild(el("tr", {}, headerCells));
+
   const tbody = document.getElementById("matrixBody");
   tbody.innerHTML = "";
   if (rows.length === 0) {
-    tbody.appendChild(el("tr", {}, el("td", { colspan: "8", class: "empty-state", text: "Нет статей по этому фильтру." })));
+    tbody.appendChild(
+      el("tr", {}, el("td", { colspan: String(headerCells.length), class: "empty-state", text: "Нет статей по этому фильтру." }))
+    );
     return;
   }
 
   for (const row of rows) {
+    const isChecked = state.selectedIds.has(row.id);
     const check = el("input", {
       type: "checkbox",
       onChange: (ev) => {
@@ -537,30 +602,65 @@ async function renderMatrix() {
         else state.selectedIds.delete(row.id);
         updateSelectionBadges();
         renderCatalog();
+        renderMatrix();
       },
     });
-    check.checked = state.selectedIds.has(row.id);
+    check.checked = isChecked;
 
-    tbody.appendChild(
-      el("tr", {}, [
-        el("td", { class: "col-check" }, check),
+    const paperCell = el("td", { class: "matrix-col-paper" }, [
+      el("button", {
+        type: "button",
+        class: "table-link",
+        text: shortPaperName(row.title),
+        title: row.title,
+        onClick: () => openPaper(row.id),
+      }),
+      el("div", { class: "matrix-paper-meta", text: `${row.year || "n/a"} · ${row.venue || "Preprint"}` }),
+      el(
+        "div",
+        { class: "matrix-paper-tags" },
+        (row.tags || []).slice(0, 3).map((t) => el("span", { class: "tag-inline", text: t }))
+      ),
+    ]);
+
+    const cells = [el("td", { class: "col-check" }, check), paperCell];
+
+    if (lens === "results") {
+      cells.push(
+        el("td", { text: row.method || "Не указан" }),
+        el("td", {}, el("div", { class: "cell-metric-val", text: row.metrics || "Не указаны" })),
+        el("td", {}, renderDatasetChips(row.datasets))
+      );
+    } else if (lens === "tradeoffs") {
+      cells.push(
+        el("td", { class: "cell-pro", text: row.strengths || "Не указаны" }),
+        el("td", { class: "cell-con", text: row.limitations || "Не указаны" })
+      );
+    } else {
+      cells.push(
         el("td", {}, [
-          el("button", {
-            type: "button",
-            class: "table-link",
-            text: shortPaperName(row.title),
-            onClick: () => openPaper(row.id),
-          }),
-          el("div", { class: "table-sub", text: row.venue || "Preprint" }),
+          el("div", { class: "cell-stack" }, [
+            el("div", {}, [
+              el("span", { class: "cell-block-label", text: "Задача" }),
+              el("span", { text: row.objective || "Не указана" }),
+            ]),
+            el("div", {}, [
+              el("span", { class: "cell-block-label", text: "Метод" }),
+              el("span", { text: row.method || "Не указан" }),
+            ]),
+          ]),
         ]),
-        el("td", { text: String(row.year || "n/a") }),
-        el("td", {}, el("div", { class: "cell-clamp", text: row.objective })),
-        el("td", {}, el("div", { class: "cell-clamp", text: row.method })),
-        el("td", {}, el("div", { class: "cell-clamp", text: row.datasets })),
-        el("td", {}, el("div", { class: "cell-clamp", text: row.metrics })),
-        el("td", {}, el("div", { class: "cell-clamp", text: row.limitations })),
-      ])
-    );
+        el("td", {}, [
+          el("div", { class: "cell-stack" }, [
+            el("div", { class: "cell-metric-val", text: row.metrics || "Не указаны" }),
+            renderDatasetChips(row.datasets),
+          ]),
+        ]),
+        el("td", { class: "cell-con", text: row.limitations || "Не указаны" })
+      );
+    }
+
+    tbody.appendChild(el("tr", { class: isChecked ? "row-selected" : "" }, cells));
   }
 }
 
@@ -935,15 +1035,15 @@ function bindEvents() {
   document.getElementById("matrixTagSelect").addEventListener("change", renderMatrix);
   document.getElementById("matrixSortSelect").addEventListener("change", renderMatrix);
   document.getElementById("matrixSelectedOnly").addEventListener("change", renderMatrix);
-  document.getElementById("matrixSelectAll").addEventListener("change", (ev) => {
-    for (const p of state.papers) {
-      if (ev.target.checked) state.selectedIds.add(p.id);
-      else state.selectedIds.delete(p.id);
-    }
-    updateSelectionBadges();
-    renderCatalog();
-    renderMatrix();
-  });
+  for (const btn of document.querySelectorAll("[data-matrix-lens]")) {
+    btn.addEventListener("click", () => {
+      state.matrixLens = btn.dataset.matrixLens;
+      for (const other of document.querySelectorAll("[data-matrix-lens]")) {
+        other.classList.toggle("active", other === btn);
+      }
+      renderMatrix();
+    });
+  }
 
   /* Graph */
   document.getElementById("thresholdSlider").addEventListener("input", (ev) => {

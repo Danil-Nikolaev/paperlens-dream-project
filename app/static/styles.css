@@ -694,33 +694,136 @@ h2 {
 
 .data-table th,
 .data-table td {
-  padding: 12px 12px 12px 0;
+  padding: 16px 18px 16px 0;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   text-align: left;
+  line-height: 1.52;
 }
 
 .data-table th {
+  padding: 10px 18px 10px 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-secondary);
   white-space: nowrap;
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .data-table tbody tr:hover {
   background: #fafaf8;
 }
 
+.data-table tbody tr.row-selected {
+  background: #f3faf7;
+}
+
+.data-table tbody tr.row-selected:hover {
+  background: #eaf6f1;
+}
+
 .col-check {
-  width: 30px;
-  padding-right: 8px !important;
+  width: 32px;
+  padding-right: 10px !important;
+  padding-left: 8px !important;
+}
+
+.matrix-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.matrix-lenses {
+  margin-bottom: 0;
+}
+
+.matrix-subbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.matrix-meta-count {
+  font-size: 12.5px;
+  color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix-col-paper {
+  width: 22%;
+  min-width: 190px;
+}
+
+.matrix-paper-meta {
+  font-size: 12.5px;
+  color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+}
+
+.matrix-paper-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cell-block-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-tertiary);
+  margin-bottom: 2px;
+}
+
+.cell-metric-val {
+  font-weight: 560;
+  color: var(--ink);
+  background: var(--accent-tint);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cell-datasets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dataset-chip {
+  font-size: 11.8px;
+  color: var(--ink-secondary);
+  background: var(--rail);
+  border: 1px solid var(--line);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.cell-pro {
+  color: var(--ink);
+}
+
+.cell-con {
+  color: var(--ink-secondary);
 }
 
 .table-link {
   border: 0;
   background: transparent;
   padding: 0;
-  font: 600 13.5px/1.35 var(--font-sans);
+  font: 650 14.5px/1.32 var(--font-sans);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
@@ -735,14 +838,6 @@ h2 {
   font-size: 12px;
   color: var(--ink-tertiary);
   margin-top: 2px;
-}
-
-.cell-clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--ink);
 }
 
 /* ==================== GRAPH ==================== */
